@@ -21,7 +21,7 @@ export function NavDropdownMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64 p-2 bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl text-white mr-2">
         <DropdownMenuLabel className="text-xs text-zinc-400 font-semibold px-2 py-1.5">
-          Navigation
+          Menu de Navigation
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="bg-zinc-800" />
         <DropdownMenuGroup className="space-y-1">
@@ -58,3 +58,5 @@ export function NavDropdownMenu() {
     </DropdownMenu>
   );
 }
+
+export default NavDropdownMenu;
