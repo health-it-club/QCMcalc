@@ -10,8 +10,20 @@ export interface QuestionResult {
   correctAnswers: string[][]; // Array of acceptable answer sets
   score: number;
   maxScore: number;
-  status: "correct" | "partial" | "wrong" | "unanswered";
+  status: "correct" | "partial" | "wrong" | "unanswered" | "removed";
+  groupName: string;
   note?: string;
+}
+
+export interface QuestionGroupResult {
+  name: string;
+  totalScore: number;
+  grade: number;
+  countedQuestions: number;
+  correctCount: number;
+  partialCount: number;
+  wrongCount: number;
+  unansweredCount: number;
 }
 
 export interface ExamEvaluationResult {
@@ -24,6 +36,7 @@ export interface ExamEvaluationResult {
   wrongCount: number;
   unansweredCount: number;
   questions: QuestionResult[];
+  groups: QuestionGroupResult[];
 }
 
 /**
@@ -65,7 +78,9 @@ export function evaluateExam(
   numQuestions: number,
   scoringMethod: ScoringMethod,
   correctAnswersMap: Record<number, any>,
-  userAnswersMap: Record<number, string[]>
+  userAnswersMap: Record<number, string[]>,
+  removedQuestions: number[] = [],
+  questionGroups: Record<number, string> = {}
 ): ExamEvaluationResult {
   let totalScore = 0;
   let countedQuestions = 0;
@@ -75,18 +90,52 @@ export function evaluateExam(
   let unansweredCount = 0;
 
   const questions: QuestionResult[] = [];
+  const removedQuestionSet = new Set(removedQuestions);
+  const groupResults = new Map<string, QuestionGroupResult>();
+  const hasAssignedGroups = Object.values(questionGroups).some((name) => name.trim());
 
   for (let i = 1; i <= numQuestions; i++) {
     const rawCorrect = correctAnswersMap[i];
     const correctSets = normalizeAnswerSets(rawCorrect);
     const userAns = (userAnswersMap[i] || []).map((a) => a.trim().toUpperCase()).filter(Boolean);
+    const assignedGroup = questionGroups[i]?.trim();
+    const groupName = assignedGroup || (hasAssignedGroups ? "Non classée" : "Général");
 
     // If no correct answers are defined for this question, it is discarded from grading
-    if (correctSets.length === 0 || correctSets[0].length === 0) {
+    if (removedQuestionSet.has(i)) {
+      questions.push({
+        questionNumber: i,
+        userAnswers: userAns,
+        correctAnswers: correctSets,
+        score: 0,
+        maxScore: 0,
+        status: "removed",
+        groupName,
+        note: "Question retirée du calcul",
+      });
+      continue;
+    }
+
+    if (correctSets.length === 0 || correctSets.every((set) => set.length === 0)) {
       continue;
     }
 
     countedQuestions++;
+    let group = groupResults.get(groupName);
+    if (!group) {
+      group = {
+        name: groupName,
+        totalScore: 0,
+        grade: 0,
+        countedQuestions: 0,
+        correctCount: 0,
+        partialCount: 0,
+        wrongCount: 0,
+        unansweredCount: 0,
+      };
+      groupResults.set(groupName, group);
+    }
+    group.countedQuestions++;
     const maxScore = 1;
     let questionScore = 0;
     const isUnanswered = userAns.length === 0;
@@ -100,8 +149,10 @@ export function evaluateExam(
         score: 0,
         maxScore,
         status: "unanswered",
+        groupName,
         note: "Non répondue",
       });
+      group.unansweredCount++;
       continue;
     }
 
@@ -169,17 +220,21 @@ export function evaluateExam(
     // Clamp question score at 0
     questionScore = Math.max(0, questionScore);
     totalScore += questionScore;
+    group.totalScore += questionScore;
 
     let status: QuestionResult["status"] = "wrong";
     if (questionScore >= 0.999) {
       status = "correct";
       correctCount++;
+      group.correctCount++;
     } else if (questionScore > 0) {
       status = "partial";
       partialCount++;
+      group.partialCount++;
     } else {
       status = "wrong";
       wrongCount++;
+      group.wrongCount++;
     }
 
     questions.push({
@@ -189,11 +244,19 @@ export function evaluateExam(
       score: questionScore,
       maxScore,
       status,
+      groupName,
     });
   }
 
   const gradePerQuestion = countedQuestions > 0 ? 20 / countedQuestions : 0;
   const grade = Number((totalScore * gradePerQuestion).toFixed(2));
+  const groups = Array.from(groupResults.values()).map((group) => ({
+    ...group,
+    totalScore: Number(group.totalScore.toFixed(2)),
+    grade: Number(
+      ((group.totalScore * 20) / group.countedQuestions).toFixed(2)
+    ),
+  }));
 
   return {
     totalScore: Number(totalScore.toFixed(2)),
@@ -205,6 +268,7 @@ export function evaluateExam(
     wrongCount,
     unansweredCount,
     questions,
+    groups,
   };
 }
 

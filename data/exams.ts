@@ -8,9 +8,9 @@ export interface ExamPreset {
   subject: string;
   numQuestions: string | number;
   testType: "QCSs" | "allOrNothing" | "partiallyPositive" | "partiallyNegative";
-  correctAnswers: {
-    [key: number]: string;
-  };
+  correctAnswers: Record<number, string | string[] | string[][]>;
+  removedQuestions?: number[];
+  questionGroups?: Record<number, string>;
   session: "Normal" | "Rattrapage";
   type: "Théorique" | "Clinique";
 }
@@ -93,6 +93,13 @@ function validateExam(exam: any): ExamPreset {
     numQuestions,
     testType: exam.testType as ExamPreset["testType"],
     correctAnswers,
+    removedQuestions: Array.isArray(exam.removedQuestions)
+      ? exam.removedQuestions.map(Number).filter((question: number) => Number.isInteger(question) && question > 0)
+      : [],
+    questionGroups:
+      exam.questionGroups && typeof exam.questionGroups === "object"
+        ? exam.questionGroups
+        : {},
   };
 }
 

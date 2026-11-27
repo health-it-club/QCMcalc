@@ -46,7 +46,9 @@ export default function ExamForm({ exam, onBack }: PresetQuizFormProps) {
       numQuestions,
       scoringMethod,
       exam.correctAnswers,
-      userAnswers
+      userAnswers,
+      exam.removedQuestions || [],
+      exam.questionGroups || {}
     );
 
     setEvaluation(result);
@@ -124,6 +126,7 @@ export default function ExamForm({ exam, onBack }: PresetQuizFormProps) {
         onChange={setUserAnswers}
         label="Feuille de Réponse de l'Étudiant"
         badge={`${answeredCount}/${numQuestions} cochées`}
+        removedQuestions={exam.removedQuestions}
         onCalculate={handleCalculate}
         calculateButtonLabel="Calculer ma note"
       />

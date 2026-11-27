@@ -14,7 +14,12 @@ QCMcalc By HealthIT is a web-based tool designed by Health IT Club to help users
 - **Core Functionalities**
   - Real-time grade calculation with color-coded feedback.
   - Support for multiple exam types.
+  - Alternative accepted answer sets (for example, either A or B can earn full credit).
+  - Removed questions remain visible but are excluded from scoring and the denominator.
+  - Independent /20 results for named question groups such as theory, clinical, and practical.
   - Responsive design for both desktop and mobile devices.
+
+Exams can store `removedQuestions` as a list of question numbers and `questionGroups` as a question-number-to-group-name map. Assign groups to inclusive ranges in the admin editor, then override individual questions as needed. The public calculator uses these settings for its detailed result.
 
 ## Technologies Used
 - **Frontend Framework**: Next.js (React framework) with TypeScript

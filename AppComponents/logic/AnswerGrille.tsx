@@ -12,6 +12,10 @@ interface AnswerGrilleProps {
   badge?: string;
   onCalculate?: () => void;
   calculateButtonLabel?: string;
+  removedQuestions?: number[];
+  isAnswerKey?: boolean;
+  alternativeAnswers?: Record<number, string[][]>;
+  onAlternativeAnswersChange?: (answers: Record<number, string[][]>) => void;
 }
 
 const LETTERS = ["A", "B", "C", "D", "E"];
@@ -24,6 +28,10 @@ export default function AnswerGrille({
   badge,
   onCalculate,
   calculateButtonLabel = "Calculer ma note",
+  removedQuestions = [],
+  isAnswerKey = false,
+  alternativeAnswers = {},
+  onAlternativeAnswersChange,
 }: AnswerGrilleProps) {
   const [activeQuestion, setActiveQuestion] = useState<number>(1);
   const [isPasteOpen, setIsPasteOpen] = useState(false);
@@ -55,6 +63,28 @@ export default function AnswerGrille({
     },
     [answers, onChange]
   );
+
+  const toggleAlternativeLetter = (qNum: number, setIndex: number, letter: string) => {
+    const sets = [...(alternativeAnswers[qNum] || [])].map((set) => [...set]);
+    const current = sets[setIndex] || [];
+    sets[setIndex] = current.includes(letter)
+      ? current.filter((item) => item !== letter)
+      : [...current, letter].sort();
+    onAlternativeAnswersChange?.({ ...alternativeAnswers, [qNum]: sets });
+  };
+
+  const addAlternative = (qNum: number) => {
+    onAlternativeAnswersChange?.({
+      ...alternativeAnswers,
+      [qNum]: [...(alternativeAnswers[qNum] || []), []],
+    });
+  };
+
+  const removeAlternative = (qNum: number, setIndex: number) => {
+    const sets = [...(alternativeAnswers[qNum] || [])];
+    sets.splice(setIndex, 1);
+    onAlternativeAnswersChange?.({ ...alternativeAnswers, [qNum]: sets });
+  };
 
   // Scroll active question into view on mobile
   const scrollToQuestion = (qNum: number) => {
@@ -110,16 +140,35 @@ export default function AnswerGrille({
           ...answers,
           [activeQuestion]: [],
         });
+        if (isAnswerKey && onAlternativeAnswersChange) {
+          onAlternativeAnswersChange({
+            ...alternativeAnswers,
+            [activeQuestion]: [],
+          });
+        }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeQuestion, answers, numQuestions, onChange, toggleLetter]);
+  }, [
+    activeQuestion,
+    answers,
+    alternativeAnswers,
+    isAnswerKey,
+    numQuestions,
+    onAlternativeAnswersChange,
+    onChange,
+    toggleLetter,
+  ]);
 
   // Answered count
-  const answeredCount = Object.keys(answers).filter(
-    (key) => (answers[Number(key)] || []).length > 0
+  const answeredCount = Array.from(
+    new Set([...Object.keys(answers), ...Object.keys(alternativeAnswers)])
+  ).filter(
+    (key) =>
+      (answers[Number(key)] || []).length > 0 ||
+      (alternativeAnswers[Number(key)] || []).some((set) => set.length > 0)
   ).length;
 
   const percentComplete = Math.round((answeredCount / (numQuestions || 1)) * 100);
@@ -129,11 +178,17 @@ export default function AnswerGrille({
       ...answers,
       ...parsed,
     });
+    if (isAnswerKey && onAlternativeAnswersChange) {
+      const updatedAlternatives = { ...alternativeAnswers };
+      Object.keys(parsed).forEach((question) => delete updatedAlternatives[Number(question)]);
+      onAlternativeAnswersChange(updatedAlternatives);
+    }
   };
 
   const handleClearAll = () => {
     if (confirm("Effacer toutes les réponses de cette grille ?")) {
       onChange({});
+      if (isAnswerKey) onAlternativeAnswersChange?.({});
     }
   };
 
@@ -208,6 +263,7 @@ export default function AnswerGrille({
               const qNum = idx + 1;
               const isFilled = (answers[qNum] || []).length > 0;
               const isActive = activeQuestion === qNum;
+              const isRemoved = removedQuestions.includes(qNum);
 
               return (
                 <button
@@ -217,6 +273,8 @@ export default function AnswerGrille({
                   className={`min-w-[34px] h-8 rounded-lg text-xs font-bold transition-all flex items-center justify-center shrink-0 select-none ${
                     isActive
                       ? "bg-blue-600 text-white ring-2 ring-blue-400 shadow-md scale-105"
+                      : isRemoved
+                      ? "bg-rose-950 text-rose-300 border border-rose-800"
                       : isFilled
                       ? "bg-zinc-800 text-zinc-200 border border-zinc-700"
                       : "bg-zinc-950/60 text-zinc-500 border border-zinc-900"
@@ -233,8 +291,14 @@ export default function AnswerGrille({
           {Array.from({ length: numQuestions }, (_, i) => {
             const qNum = i + 1;
             const userChoices = answers[qNum] || [];
-            const isAnswered = userChoices.length > 0;
+            const isAnswered =
+              userChoices.length > 0 ||
+              (alternativeAnswers[qNum] || []).some((set) => set.length > 0);
             const isActive = activeQuestion === qNum;
+            const isRemoved = removedQuestions.includes(qNum);
+            const answerSets = isAnswerKey
+              ? [userChoices, ...(alternativeAnswers[qNum] || [])]
+              : [userChoices];
 
             return (
               <div
@@ -246,6 +310,8 @@ export default function AnswerGrille({
                 className={`flex items-center justify-between p-2.5 sm:p-3 rounded-2xl border transition-all cursor-pointer ${
                   isActive
                     ? "bg-zinc-800/90 border-blue-500 shadow-md ring-1 ring-blue-500/30"
+                    : isRemoved
+                    ? "bg-rose-950/40 border-rose-800/60 hover:border-rose-700"
                     : isAnswered
                     ? "bg-zinc-950/70 border-zinc-800 hover:border-zinc-700"
                     : "bg-zinc-950/40 border-zinc-800/60 hover:border-zinc-700"
@@ -256,36 +322,55 @@ export default function AnswerGrille({
                     className={`text-xs font-mono font-bold px-2 py-1 rounded-lg ${
                       isActive
                         ? "bg-blue-500 text-white"
+                        : isRemoved
+                        ? "bg-rose-900 text-rose-200"
                         : isAnswered
                         ? "bg-zinc-800 text-zinc-200"
                         : "bg-zinc-900 text-zinc-500"
                     }`}>
                     Q{qNum < 10 ? `0${qNum}` : qNum}
                   </span>
+                  {isRemoved && <span className="text-[9px] text-rose-300">Hors note</span>}
                 </div>
 
                 {/* Touch-Friendly Bubble Buttons A, B, C, D, E */}
-                <div className="flex items-center gap-1.5 sm:gap-2 flex-1 justify-end">
-                  {LETTERS.map((letter) => {
-                    const isChecked = userChoices.includes(letter);
-                    return (
-                      <button
-                        key={letter}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveQuestion(qNum);
-                          toggleLetter(qNum, letter);
-                        }}
-                        className={`w-9 h-10 sm:w-8 sm:h-9 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center select-none active:scale-90 touch-manipulation cursor-pointer ${
-                          isChecked
-                            ? "bg-blue-600 text-white shadow-md shadow-blue-500/40 ring-1 ring-blue-400 scale-105"
-                            : "bg-zinc-800/80 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200"
-                        }`}>
-                        {letter}
-                      </button>
-                    );
-                  })}
+                <div className="flex flex-col items-end gap-1">
+                  {answerSets.map((set, setIndex) => (
+                    <div key={setIndex} className="flex items-center gap-1.5 sm:gap-2">
+                      {isAnswerKey && answerSets.length > 1 && <span className="text-[9px] text-amber-400">{setIndex ? "OU" : "Réponse"}</span>}
+                      {LETTERS.map((letter) => {
+                        const isChecked = set.includes(letter);
+                        return (
+                          <button
+                            key={letter}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveQuestion(qNum);
+                              if (isAnswerKey && setIndex > 0) toggleAlternativeLetter(qNum, setIndex - 1, letter);
+                              else toggleLetter(qNum, letter);
+                            }}
+                            className={`w-9 h-10 sm:w-8 sm:h-9 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center select-none active:scale-90 touch-manipulation cursor-pointer ${
+                              isChecked
+                                ? "bg-blue-600 text-white shadow-md shadow-blue-500/40 ring-1 ring-blue-400 scale-105"
+                                : "bg-zinc-800/80 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200"
+                            }`}>
+                            {letter}
+                          </button>
+                        );
+                      })}
+                      {isAnswerKey && setIndex > 0 && (
+                        <button type="button" aria-label="Supprimer cette alternative" onClick={(event) => { event.stopPropagation(); removeAlternative(qNum, setIndex - 1); }} className="text-zinc-500 hover:text-rose-400">
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  {isAnswerKey && (
+                    <button type="button" onClick={(event) => { event.stopPropagation(); addAlternative(qNum); }} className="flex items-center gap-1 text-[10px] text-amber-400 hover:text-amber-300">
+                      <span>+</span>Ajouter une réponse alternative
+                    </button>
+                  )}
                 </div>
               </div>
             );

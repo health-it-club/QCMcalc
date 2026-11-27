@@ -43,6 +43,7 @@ export default function ExamResults({
     wrongCount,
     unansweredCount,
     questions,
+    groups,
   } = evaluation;
 
   // Grade color and mention
@@ -220,6 +221,25 @@ export default function ExamResults({
         </div>
       </div>
 
+      {groups.some((group) => group.name !== "Général") && (
+        <div className="bg-zinc-900/80 border border-zinc-800 rounded-3xl p-4 sm:p-6 shadow-xl space-y-3">
+          <h3 className="text-base sm:text-lg font-bold text-white">Résultats par groupe</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {groups.map((group) => (
+              <div key={group.name} className="rounded-2xl bg-zinc-950/60 border border-zinc-800 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-bold text-white">{group.name}</span>
+                  <span className="text-xl font-black text-blue-300">{group.grade.toFixed(2)}/20</span>
+                </div>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {group.totalScore.toFixed(2)} point{group.totalScore === 1 ? "" : "s"} sur {group.countedQuestions} question{group.countedQuestions === 1 ? "" : "s"} comptée{group.countedQuestions === 1 ? "" : "s"}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Review Section */}
       <div className="bg-zinc-900/80 border border-zinc-800 rounded-3xl p-4 sm:p-6 backdrop-blur-md shadow-xl space-y-3.5">
         {/* Header & Filter Pills */}
@@ -290,7 +310,10 @@ export default function ExamResults({
 
               let badgeStyle = "bg-rose-500/10 text-rose-400 border-rose-500/30";
               let statusLabel = "0.0 pt";
-              if (q.status === "correct") {
+              if (q.status === "removed") {
+                badgeStyle = "bg-zinc-800 text-zinc-400 border-zinc-700";
+                statusLabel = "Retirée · non comptée";
+              } else if (q.status === "correct") {
                 badgeStyle = "bg-emerald-500/10 text-emerald-400 border-emerald-500/30";
                 statusLabel = "+1.0 pt";
               } else if (q.status === "partial") {
@@ -319,7 +342,9 @@ export default function ExamResults({
                       <div className="text-[10px] text-zinc-500 font-sans mb-0.5">Votre choix :</div>
                       <div
                         className={`font-bold ${
-                          q.status === "correct"
+                          q.status === "removed"
+                            ? "text-zinc-500"
+                            : q.status === "correct"
                             ? "text-emerald-400"
                             : q.status === "partial"
                             ? "text-amber-400"

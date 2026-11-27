@@ -55,4 +55,9 @@
         "39": ["A", "B", "C", "D", "E"],
         "40": ["A", "B", "C", "D", "E"]
         }
+        "removedQuestions": [56], (optional; Q56 remains visible but is excluded from scoring)
+        "questionGroups": {"1": "Théorie", "2": "Théorie", "56": "Clinique"}, (optional; assign each question a group name)
       }
+
+      Use one answer set per line in `correctAnswers` for combinations that must all be selected.
+      Add alternatives as separate sets, e.g. `"1": [["A"], ["B"]]` means either A or B earns full credit.
