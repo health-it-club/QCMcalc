@@ -20,6 +20,7 @@ export interface QuestionGroupResult {
   totalScore: number;
   grade: number;
   countedQuestions: number;
+  removedCount: number;
   correctCount: number;
   partialCount: number;
   wrongCount: number;
@@ -31,6 +32,8 @@ export interface ExamEvaluationResult {
   grade: number; // Scaled to /20
   totalQuestions: number;
   countedQuestions: number;
+  removedCount: number;
+  hasGroups: boolean;
   correctCount: number;
   partialCount: number;
   wrongCount: number;
@@ -39,51 +42,72 @@ export interface ExamEvaluationResult {
   groups: QuestionGroupResult[];
 }
 
+export interface ParsedAnswerKeyResult {
+  answers: Record<number, string[]>;
+  alternatives: Record<number, string[][]>;
+  removedQuestions: number[];
+}
+
+const REMOVED_TOKEN_REGEX = /^(?:x|annul[eé]e?s?|retir[eé]e?s?|-)$/i;
+
 /**
- * Normalizes answer representation into an array of acceptable string arrays.
+ * Normalizes answer representation into an array of non-empty acceptable string arrays.
  * Supports:
  * - string format "A,B|C,D" (meaning either {A,B} or {C,D} is valid)
  * - array of strings ["A", "B"]
  * - array of arrays [["A"], ["B"]]
  */
-export function normalizeAnswerSets(raw: any): string[][] {
-  if (!raw) return [[]];
+export function normalizeAnswerSets(raw: unknown): string[][] {
+  if (!raw) return [];
   if (Array.isArray(raw)) {
-    if (raw.length === 0) return [[]];
+    if (raw.length === 0) return [];
     if (Array.isArray(raw[0])) {
-      return raw.map((set) => set.map((s: string) => s.trim().toUpperCase()));
+      return (raw as unknown[])
+        .map((set) =>
+          Array.isArray(set)
+            ? set
+                .map((s) => String(s).trim().toUpperCase())
+                .filter((s) => /^[A-E]$/.test(s))
+            : []
+        )
+        .filter((set) => set.length > 0);
     }
-    return [raw.map((s: string) => s.trim().toUpperCase())];
+    const single = raw
+      .map((s) => String(s).trim().toUpperCase())
+      .filter((s) => /^[A-E]$/.test(s));
+    return single.length > 0 ? [single] : [];
   }
   if (typeof raw === "string") {
     const trimmed = raw.trim();
-    if (!trimmed) return [[]];
+    if (!trimmed) return [];
     return trimmed
       .split("|")
       .map((set) =>
         set
           .split(",")
           .map((item) => item.trim().toUpperCase())
-          .filter(Boolean)
+          .filter((s) => /^[A-E]$/.test(s))
       )
       .filter((set) => set.length > 0);
   }
-  return [[]];
+  return [];
 }
 
 /**
  * Evaluates exam answers against the answer key.
+ * When questionGroups defines at least one named section/plage, each section is graded independently out of 20.
  */
 export function evaluateExam(
   numQuestions: number,
   scoringMethod: ScoringMethod,
-  correctAnswersMap: Record<number, any>,
+  correctAnswersMap: Record<number, unknown>,
   userAnswersMap: Record<number, string[]>,
   removedQuestions: number[] = [],
   questionGroups: Record<number, string> = {}
 ): ExamEvaluationResult {
   let totalScore = 0;
   let countedQuestions = 0;
+  let removedCount = 0;
   let correctCount = 0;
   let partialCount = 0;
   let wrongCount = 0;
@@ -92,17 +116,45 @@ export function evaluateExam(
   const questions: QuestionResult[] = [];
   const removedQuestionSet = new Set(removedQuestions);
   const groupResults = new Map<string, QuestionGroupResult>();
-  const hasAssignedGroups = Object.values(questionGroups).some((name) => name.trim());
+  const hasGroups = Object.values(questionGroups).some((name) =>
+    Boolean(name && name.trim())
+  );
+
+  const ensureGroup = (groupName: string): QuestionGroupResult => {
+    let group = groupResults.get(groupName);
+    if (!group) {
+      group = {
+        name: groupName,
+        totalScore: 0,
+        grade: 0,
+        countedQuestions: 0,
+        removedCount: 0,
+        correctCount: 0,
+        partialCount: 0,
+        wrongCount: 0,
+        unansweredCount: 0,
+      };
+      groupResults.set(groupName, group);
+    }
+    return group;
+  };
 
   for (let i = 1; i <= numQuestions; i++) {
     const rawCorrect = correctAnswersMap[i];
     const correctSets = normalizeAnswerSets(rawCorrect);
-    const userAns = (userAnswersMap[i] || []).map((a) => a.trim().toUpperCase()).filter(Boolean);
+    const userAns = (userAnswersMap[i] || [])
+      .map((a) => a.trim().toUpperCase())
+      .filter((a) => /^[A-E]$/.test(a));
     const assignedGroup = questionGroups[i]?.trim();
-    const groupName = assignedGroup || (hasAssignedGroups ? "Non classée" : "Général");
+    const groupName =
+      assignedGroup || (hasGroups ? "Non classée" : "Général");
 
-    // If no correct answers are defined for this question, it is discarded from grading
     if (removedQuestionSet.has(i)) {
+      removedCount++;
+      if (hasGroups) {
+        const group = ensureGroup(groupName);
+        group.removedCount++;
+      }
       questions.push({
         questionNumber: i,
         userAnswers: userAns,
@@ -111,30 +163,20 @@ export function evaluateExam(
         maxScore: 0,
         status: "removed",
         groupName,
-        note: "Question retirée du calcul",
+        note: "Question annulée",
       });
       continue;
     }
 
-    if (correctSets.length === 0 || correctSets.every((set) => set.length === 0)) {
+    if (
+      correctSets.length === 0 ||
+      correctSets.every((set) => set.length === 0)
+    ) {
       continue;
     }
 
     countedQuestions++;
-    let group = groupResults.get(groupName);
-    if (!group) {
-      group = {
-        name: groupName,
-        totalScore: 0,
-        grade: 0,
-        countedQuestions: 0,
-        correctCount: 0,
-        partialCount: 0,
-        wrongCount: 0,
-        unansweredCount: 0,
-      };
-      groupResults.set(groupName, group);
-    }
+    const group = ensureGroup(groupName);
     group.countedQuestions++;
     const maxScore = 1;
     let questionScore = 0;
@@ -158,7 +200,6 @@ export function evaluateExam(
 
     switch (scoringMethod) {
       case "QCSs": {
-        // Question à choix simple: if user picked at least one correct option, full mark
         const matched = correctSets.some((set) =>
           userAns.some((ans) => set.includes(ans))
         );
@@ -167,7 +208,6 @@ export function evaluateExam(
       }
 
       case "allOrNothing": {
-        // Tout ou rien: exact match of all letters
         const matched = correctSets.some((set) => {
           if (set.length !== userAns.length) return false;
           return (
@@ -180,15 +220,14 @@ export function evaluateExam(
       }
 
       case "partiallyNegative": {
-        // Constantine system:
-        // Any incorrect answer chosen -> 0 points.
-        // If all chosen answers are correct, score = (number of correct picked) / (total correct in set).
         questionScore = Math.max(
           ...correctSets.map((set) => {
             if (set.length === 0) return 0;
             const hasWrong = userAns.some((ans) => !set.includes(ans));
             if (hasWrong) return 0;
-            const correctPicked = userAns.filter((ans) => set.includes(ans)).length;
+            const correctPicked = userAns.filter((ans) =>
+              set.includes(ans)
+            ).length;
             return correctPicked / set.length;
           })
         );
@@ -196,9 +235,6 @@ export function evaluateExam(
       }
 
       case "partiallyPositive": {
-        // American system:
-        // Each correct picked = +1 / set.length
-        // Each wrong picked = -1 / set.length
         questionScore = Math.max(
           ...correctSets.map((set) => {
             if (set.length === 0) return 0;
@@ -217,7 +253,6 @@ export function evaluateExam(
       }
     }
 
-    // Clamp question score at 0
     questionScore = Math.max(0, questionScore);
     totalScore += questionScore;
     group.totalScore += questionScore;
@@ -253,9 +288,10 @@ export function evaluateExam(
   const groups = Array.from(groupResults.values()).map((group) => ({
     ...group,
     totalScore: Number(group.totalScore.toFixed(2)),
-    grade: Number(
-      ((group.totalScore * 20) / group.countedQuestions).toFixed(2)
-    ),
+    grade:
+      group.countedQuestions > 0
+        ? Number(((group.totalScore * 20) / group.countedQuestions).toFixed(2))
+        : 0,
   }));
 
   return {
@@ -263,6 +299,8 @@ export function evaluateExam(
     grade,
     totalQuestions: numQuestions,
     countedQuestions,
+    removedCount,
+    hasGroups,
     correctCount,
     partialCount,
     wrongCount,
@@ -272,13 +310,123 @@ export function evaluateExam(
   };
 }
 
+function extractAnswerLetters(segment: string): string[] {
+  return segment
+    .toUpperCase()
+    .replace(/[^A-E]/g, "")
+    .split("")
+    .filter((v, i, a) => a.indexOf(v) === i)
+    .sort();
+}
+
+function splitNumberedEntries(
+  cleaned: string,
+  maxQuestions: number
+): Array<{ qNum: number; rawValue: string }> {
+  const headerRegex = /(?:^|[\s,;])(?:Q|q)?\s*(\d{1,3})\s*[:.\-)\/]\s*/g;
+  const matches: Array<{ qNum: number; valueStart: number; matchStart: number }> = [];
+  let m: RegExpExecArray | null;
+
+  while ((m = headerRegex.exec(cleaned)) !== null) {
+    const qNum = parseInt(m[1], 10);
+    if (qNum > 0 && qNum <= maxQuestions) {
+      matches.push({
+        qNum,
+        matchStart: m.index,
+        valueStart: m.index + m[0].length,
+      });
+    }
+  }
+
+  if (matches.length === 0) return [];
+
+  return matches.map((entry, idx) => {
+    const nextStart =
+      idx + 1 < matches.length ? matches[idx + 1].matchStart : cleaned.length;
+    const rawValue = cleaned
+      .slice(entry.valueStart, nextStart)
+      .replace(/[\s,;]+$/g, "")
+      .trim();
+    return { qNum: entry.qNum, rawValue };
+  });
+}
+
 /**
- * Parses user or admin text input into question answers map.
- * Supports multiple formats:
- * Format 1: "1: A,B 2: C 3: D,E" or "1: AB, 2: C, 3: DE"
- * Format 2: "1. A 2. BC 3. D"
- * Format 3: "Q1: A\nQ2: B\nQ3: CD"
- * Format 4: Comma-separated or whitespace list e.g. "A, BC, D, E, AB"
+ * Parses an answer key supporting:
+ * - Alternatives via "ou" or "|": e.g. "1: A ou B", "2: AC | BD"
+ * - Removed/annulled questions via "X", "annulée", "-": e.g. "56: X"
+ * - Sequential comma/newline lists: e.g. "A, B ou C, X, DE"
+ */
+export function parseAnswerKeyText(
+  text: string,
+  maxQuestions = 200
+): ParsedAnswerKeyResult {
+  const answers: Record<number, string[]> = {};
+  const alternatives: Record<number, string[][]> = {};
+  const removedSet = new Set<number>();
+
+  if (!text || !text.trim()) {
+    return { answers, alternatives, removedQuestions: [] };
+  }
+
+  const cleaned = text.trim();
+  const numberedEntries = splitNumberedEntries(cleaned, maxQuestions);
+
+  const processEntry = (qNum: number, rawValue: string) => {
+    const val = rawValue.replace(/[\s,;]+$/g, "").trim();
+    if (!val) return;
+
+    if (REMOVED_TOKEN_REGEX.test(val)) {
+      removedSet.add(qNum);
+      delete answers[qNum];
+      delete alternatives[qNum];
+      return;
+    }
+
+    const segments = val
+      .split(/\s*\|\s*|\s+\bou\b\s+/i)
+      .map((seg) => extractAnswerLetters(seg))
+      .filter((letters) => letters.length > 0);
+
+    if (segments.length > 0) {
+      removedSet.delete(qNum);
+      answers[qNum] = segments[0];
+      if (segments.length > 1) {
+        alternatives[qNum] = segments.slice(1);
+      } else {
+        delete alternatives[qNum];
+      }
+    }
+  };
+
+  if (numberedEntries.length > 0) {
+    for (const entry of numberedEntries) {
+      processEntry(entry.qNum, entry.rawValue);
+    }
+  } else {
+    const tokens = cleaned
+      .split(/[\n,;]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    let currentQuestion = 1;
+    for (const token of tokens) {
+      if (currentQuestion > maxQuestions) break;
+      processEntry(currentQuestion, token);
+      currentQuestion++;
+    }
+  }
+
+  return {
+    answers,
+    alternatives,
+    removedQuestions: Array.from(removedSet).sort((a, b) => a - b),
+  };
+}
+
+/**
+ * Parses student answers text input into question answers map.
+ * Ignores "X" / "annulée" tokens so letters like "A" inside "annulée" are never extracted.
  */
 export function parseAnswersText(
   text: string,
@@ -288,48 +436,33 @@ export function parseAnswersText(
   if (!text || !text.trim()) return result;
 
   const cleaned = text.trim();
+  const numberedEntries = splitNumberedEntries(cleaned, maxQuestions);
 
-  // Pattern 1: Matches "Q1: A,B" or "1: ABC" or "1. AC" or "1- ABC"
-  const numberedRegex = /(?:Q|q)?\s*(\d{1,3})\s*[:.\-)\/]\s*([A-Ea-e,\s]+)/g;
-  let match: RegExpExecArray | null;
-  let foundAnyNumbered = false;
-
-  while ((match = numberedRegex.exec(cleaned)) !== null) {
-    foundAnyNumbered = true;
-    const qNum = parseInt(match[1], 10);
-    if (qNum > 0 && qNum <= maxQuestions) {
-      const letters = match[2]
-        .toUpperCase()
-        .replace(/[^A-E]/g, "")
-        .split("")
-        .filter((v, i, a) => a.indexOf(v) === i); // unique
+  if (numberedEntries.length > 0) {
+    for (const entry of numberedEntries) {
+      if (REMOVED_TOKEN_REGEX.test(entry.rawValue)) continue;
+      const firstSegment = entry.rawValue.split(/\s*\|\s*|\s+\bou\b\s+/i)[0];
+      const letters = extractAnswerLetters(firstSegment);
       if (letters.length > 0) {
-        result[qNum] = letters.sort();
+        result[entry.qNum] = letters;
       }
     }
-  }
-
-  if (foundAnyNumbered && Object.keys(result).length > 0) {
     return result;
   }
 
-  // Pattern 2: Sequential list separated by newlines, commas, or semicolons
-  // e.g. "A\nBC\nD\nAE" or "A, BC, D, AE"
   const tokens = cleaned
     .split(/[\n,;]+/)
-    .map((t) => t.trim().toUpperCase())
+    .map((t) => t.trim())
     .filter(Boolean);
 
   let currentQuestion = 1;
   for (const token of tokens) {
     if (currentQuestion > maxQuestions) break;
-    // Extract only letters A-E
-    const letters = token
-      .replace(/[^A-E]/g, "")
-      .split("")
-      .filter((v, i, a) => a.indexOf(v) === i);
-    if (letters.length > 0) {
-      result[currentQuestion] = letters.sort();
+    if (!REMOVED_TOKEN_REGEX.test(token)) {
+      const letters = extractAnswerLetters(token);
+      if (letters.length > 0) {
+        result[currentQuestion] = letters;
+      }
     }
     currentQuestion++;
   }

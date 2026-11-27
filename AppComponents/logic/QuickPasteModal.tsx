@@ -1,13 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { parseAnswersText } from "@/lib/qcm-engine";
+import {
+  parseAnswersText,
+  parseAnswerKeyText,
+  type ParsedAnswerKeyResult,
+} from "@/lib/qcm-engine";
 import { ClipboardPaste, Check, X, Sparkles, AlertCircle } from "lucide-react";
 
 interface QuickPasteModalProps {
   isOpen: boolean;
   onClose: () => void;
   onApply: (parsedAnswers: Record<number, string[]>) => void;
+  onApplyAnswerKey?: (parsed: ParsedAnswerKeyResult) => void;
+  isAnswerKey?: boolean;
   totalQuestions: number;
   title?: string;
   subtitle?: string;
@@ -17,19 +23,42 @@ export default function QuickPasteModal({
   isOpen,
   onClose,
   onApply,
+  onApplyAnswerKey,
+  isAnswerKey = false,
   totalQuestions,
   title = "Saisie Rapide des Réponses",
-  subtitle = "Collez vos réponses sous n'importe quel format (ex: 1: AC, 2: B...)",
+  subtitle,
 }: QuickPasteModalProps) {
   const [rawText, setRawText] = useState("");
 
   if (!isOpen) return null;
 
-  const parsed = parseAnswersText(rawText, totalQuestions);
-  const detectedCount = Object.keys(parsed).length;
+  const defaultSubtitle = isAnswerKey
+    ? "Collez le corrigé (utilisez « ou » pour les alternatives et « X » pour les annulées)"
+    : "Collez vos réponses sous n'importe quel format (ex: 1: AC, 2: B...)";
+
+  const parsedKey = isAnswerKey
+    ? parseAnswerKeyText(rawText, totalQuestions)
+    : null;
+  const parsedSimple = !isAnswerKey
+    ? parseAnswersText(rawText, totalQuestions)
+    : null;
+
+  const answerCount = parsedKey
+    ? Object.keys(parsedKey.answers).length
+    : Object.keys(parsedSimple || {}).length;
+  const altCount = parsedKey ? Object.keys(parsedKey.alternatives).length : 0;
+  const removedCount = parsedKey ? parsedKey.removedQuestions.length : 0;
+  const detectedCount = answerCount + removedCount;
 
   const handleApply = () => {
-    onApply(parsed);
+    if (isAnswerKey && parsedKey && onApplyAnswerKey) {
+      onApplyAnswerKey(parsedKey);
+    } else if (parsedKey) {
+      onApply(parsedKey.answers);
+    } else if (parsedSimple) {
+      onApply(parsedSimple);
+    }
     onClose();
   };
 
@@ -55,11 +84,16 @@ export default function QuickPasteModal({
               <ClipboardPaste className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-base sm:text-lg text-white">{title}</h3>
-              <p className="text-xs text-zinc-400">{subtitle}</p>
+              <h3 className="font-bold text-base sm:text-lg text-white">
+                {title}
+              </h3>
+              <p className="text-xs text-zinc-400">
+                {subtitle || defaultSubtitle}
+              </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition active:scale-95">
             <X className="w-5 h-5" />
@@ -68,7 +102,6 @@ export default function QuickPasteModal({
 
         {/* Content */}
         <div className="p-4 sm:p-5 space-y-3 overflow-y-auto">
-          {/* Prominent One-Tap Paste button on phone */}
           <button
             type="button"
             onClick={handlePasteClipboard}
@@ -78,15 +111,40 @@ export default function QuickPasteModal({
           </button>
 
           <div className="bg-zinc-950/60 p-2.5 rounded-xl border border-zinc-800/80 text-[11px] text-zinc-400 space-y-0.5 font-mono">
-            <div>• <span className="text-zinc-200">1: A,B, 2: C, 3: D,E</span> (avec numéros)</div>
-            <div>• <span className="text-zinc-200">AC, B, DE, A, C</span> (séparé par virgules ou retours)</div>
+            {isAnswerKey ? (
+              <>
+                <div>
+                  • <span className="text-zinc-200">1: A ou B, 2: AC, 56: X</span>{" "}
+                  (alternatives &amp; annulées)
+                </div>
+                <div>
+                  • <span className="text-zinc-200">A, B ou C, X, DE</span>{" "}
+                  (liste séparée par virgules ou retours)
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  • <span className="text-zinc-200">1: A,B, 2: C, 3: D,E</span>{" "}
+                  (avec numéros)
+                </div>
+                <div>
+                  • <span className="text-zinc-200">AC, B, DE, A, C</span>{" "}
+                  (séparé par virgules ou retours)
+                </div>
+              </>
+            )}
           </div>
 
           <div className="relative">
             <textarea
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
-              placeholder="Exemple:&#10;1: A, C&#10;2: B&#10;3: D, E"
+              placeholder={
+                isAnswerKey
+                  ? "Exemple:\n1: A ou B\n2: AC\n56: X"
+                  : "Exemple:\n1: A, C\n2: B\n3: D, E"
+              }
               rows={5}
               className="w-full p-3.5 bg-zinc-950 border border-zinc-800 rounded-2xl text-white placeholder-zinc-500 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/50 resize-none"
             />
@@ -96,14 +154,22 @@ export default function QuickPasteModal({
           <div className="flex items-center justify-between text-xs px-1">
             <div className="flex items-center gap-1.5">
               {detectedCount > 0 ? (
-                <span className="text-emerald-400 font-bold flex items-center gap-1">
-                  <Check className="w-4 h-4" />
-                  {detectedCount} question{detectedCount > 1 ? "s" : ""} détectée{detectedCount > 1 ? "s" : ""} / {totalQuestions}
+                <span className="text-emerald-400 font-bold flex items-center gap-1 flex-wrap">
+                  <Check className="w-4 h-4 shrink-0" />
+                  <span>
+                    {answerCount} réponse{answerCount > 1 ? "s" : ""}
+                    {altCount > 0
+                      ? ` (${altCount} avec « ou »)`
+                      : ""}
+                    {removedCount > 0
+                      ? ` · ${removedCount} annulée${removedCount > 1 ? "s" : ""} (X)`
+                      : ""}
+                  </span>
                 </span>
               ) : rawText.trim() ? (
                 <span className="text-amber-400 flex items-center gap-1">
                   <AlertCircle className="w-4 h-4" />
-                  Aucune réponse reconnue (A-E requis)
+                  Aucune réponse reconnue (A-E{isAnswerKey ? " ou X" : ""} requis)
                 </span>
               ) : (
                 <span className="text-zinc-500">Prêt à recevoir du texte</span>

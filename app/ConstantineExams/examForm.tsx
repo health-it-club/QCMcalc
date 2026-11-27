@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import type { ExamPreset } from "@/data/exams";
 import AnswerGrille from "@/AppComponents/logic/AnswerGrille";
 import ExamResults from "@/AppComponents/logic/ExamResults";
-import { evaluateExam, type ScoringMethod, type ExamEvaluationResult } from "@/lib/qcm-engine";
-import { ArrowLeft, Calculator, Clock } from "lucide-react";
+import {
+  evaluateExam,
+  type ScoringMethod,
+  type ExamEvaluationResult,
+} from "@/lib/qcm-engine";
+import { ArrowLeft, Calculator } from "lucide-react";
 
 interface PresetQuizFormProps {
   exam: ExamPreset;
@@ -21,7 +25,9 @@ const SCORING_LABELS: Record<string, string> = {
 
 export default function ExamForm({ exam, onBack }: PresetQuizFormProps) {
   const [userAnswers, setUserAnswers] = useState<Record<number, string[]>>({});
-  const [evaluation, setEvaluation] = useState<ExamEvaluationResult | null>(null);
+  const [evaluation, setEvaluation] = useState<ExamEvaluationResult | null>(
+    null
+  );
 
   const numQuestions =
     typeof exam.numQuestions === "string"
@@ -31,13 +37,24 @@ export default function ExamForm({ exam, onBack }: PresetQuizFormProps) {
   const scoringMethod = (exam.testType as ScoringMethod) || "partiallyNegative";
   const scoringName = SCORING_LABELS[exam.testType] || exam.testType;
 
-  const answeredCount = Object.keys(userAnswers).filter(
-    (k) => (userAnswers[Number(k)] || []).length > 0
-  ).length;
+  const removedSet = useMemo(
+    () => new Set(exam.removedQuestions || []),
+    [exam.removedQuestions]
+  );
+
+  const activeTotal = Math.max(0, numQuestions - removedSet.size);
+
+  const answeredCount = Array.from({ length: numQuestions }, (_, i) => i + 1)
+    .filter((q) => !removedSet.has(q))
+    .filter((q) => (userAnswers[q] || []).length > 0).length;
 
   const handleCalculate = () => {
     if (answeredCount === 0) {
-      if (!confirm("Vous n'avez répondu à aucune question. Calculer quand même la note ?")) {
+      if (
+        !confirm(
+          "Vous n'avez répondu à aucune question. Calculer quand même la note ?"
+        )
+      ) {
         return;
       }
     }
@@ -125,8 +142,9 @@ export default function ExamForm({ exam, onBack }: PresetQuizFormProps) {
         answers={userAnswers}
         onChange={setUserAnswers}
         label="Feuille de Réponse de l'Étudiant"
-        badge={`${answeredCount}/${numQuestions} cochées`}
+        badge={`${answeredCount}/${activeTotal} cochées`}
         removedQuestions={exam.removedQuestions}
+        questionGroups={exam.questionGroups}
         onCalculate={handleCalculate}
         calculateButtonLabel="Calculer ma note"
       />

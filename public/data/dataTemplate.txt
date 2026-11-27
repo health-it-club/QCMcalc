@@ -54,8 +54,8 @@
         "38": ["A", "B", "C", "D", "E"],
         "39": ["A", "B", "C", "D", "E"],
         "40": ["A", "B", "C", "D", "E"]
-        }
-        "removedQuestions": [56], (optional; Q56 remains visible but is excluded from scoring)
+        },
+        "removedQuestions": [56], (optional; Q56 remains visible as "Question annulée" and is excluded from scoring)
         "questionGroups": {"1": "Théorie", "2": "Théorie", "56": "Clinique"}, (optional; assign each question a group name)
       }
 
