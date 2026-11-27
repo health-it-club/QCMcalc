@@ -1,5 +1,7 @@
 "use client";
 
+import { Check } from "lucide-react";
+
 interface TypeOfCorrectionProps {
   value: string;
   onChange: (value: string) => void;
@@ -9,26 +11,22 @@ const SYSTEMS = [
   {
     id: "partiallyNegative",
     title: "Partielle (Constantine)",
-    desc: "Toute erreur annule la question (0 pt). Points partiels pour les bonnes réponses.",
-    badge: "Recommandé Faculté",
+    desc: "Toute erreur annule la question (0 pt). Points partiels sinon.",
   },
   {
     id: "allOrNothing",
     title: "Tout ou Rien",
-    desc: "1 pt si la combinaison exacte est trouvée, 0 pt sinon.",
-    badge: "Standard",
+    desc: "1 pt uniquement pour la combinaison exacte, 0 pt sinon.",
   },
   {
     id: "partiallyPositive",
     title: "Système Américain",
-    desc: "+ pour chaque bonne réponse, - pour chaque mauvaise réponse.",
-    badge: "Pénalité",
+    desc: "Points positifs par bonne réponse, pénalité par erreur.",
   },
   {
     id: "QCSs",
     title: "QCS (Choix Unique)",
     desc: "1 pt dès qu'au moins une réponse juste est cochée.",
-    badge: "Simple",
   },
 ];
 
@@ -37,40 +35,38 @@ export default function TypeOfCorrection({
   onChange,
 }: TypeOfCorrectionProps) {
   return (
-    <div className="flex flex-col items-center w-full max-w-2xl mx-auto space-y-3">
-      <label className="text-xs sm:text-sm font-bold text-zinc-300 text-center">
-        Mode de correction & Barème
-      </label>
+    <div className="space-y-3">
+      <div className="text-xs sm:text-sm font-semibold text-zinc-200">
+        Barème de correction
+      </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {SYSTEMS.map((sys) => {
           const isSelected = value === sys.id;
           return (
-            <div
+            <button
               key={sys.id}
+              type="button"
               onClick={() => onChange(sys.id)}
-              className={`p-3.5 rounded-2xl border text-left cursor-pointer transition-all active:scale-[0.98] ${
+              className={`p-3 rounded-[10px] border text-left cursor-pointer transition-colors duration-150 touch-manipulation ${
                 isSelected
-                  ? "bg-zinc-800/90 border-blue-500 shadow-md ring-1 ring-blue-500/30"
-                  : "bg-zinc-900/60 border-zinc-800 hover:border-zinc-700"
+                  ? "bg-zinc-800 border-teal-500"
+                  : "bg-zinc-950/60 border-zinc-800 hover:border-zinc-700"
               }`}>
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-xs sm:text-sm text-white">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-xs sm:text-sm text-zinc-50">
                   {sys.title}
                 </span>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    isSelected
-                      ? "bg-blue-500 text-white"
-                      : "bg-zinc-800 text-zinc-400"
-                  }`}>
-                  {sys.badge}
-                </span>
+                {isSelected && (
+                  <span className="p-0.5 rounded-full bg-teal-500 text-zinc-950">
+                    <Check className="w-3 h-3" strokeWidth={2.5} />
+                  </span>
+                )}
               </div>
-              <p className="text-[11px] sm:text-xs text-zinc-400 mt-1 leading-relaxed">
+              <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
                 {sys.desc}
               </p>
-            </div>
+            </button>
           );
         })}
       </div>
