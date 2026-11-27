@@ -17,6 +17,7 @@ import {
   Calculator as CalcIcon,
   Layers,
   X,
+  AlertCircle,
 } from "lucide-react";
 
 interface CalculatorProps {
@@ -54,6 +55,7 @@ export default function Calculator({
   const [rangeStart, setRangeStart] = useState("1");
   const [rangeEnd, setRangeEnd] = useState(String(numQuestions));
   const [rangeGroup, setRangeGroup] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const [evaluation, setEvaluation] = useState<ExamEvaluationResult | null>(
     null
   );
@@ -84,7 +86,6 @@ export default function Calculator({
     .filter((q) => !removedSet.has(q))
     .filter((q) => (userAnswers[q] || []).length > 0).length;
 
-  // Compute summary ranges per group for compact chip display
   const groupSummaries = useMemo(() => {
     const map = new Map<string, number[]>();
     for (let q = 1; q <= numQuestions; q++) {
@@ -111,6 +112,7 @@ export default function Calculator({
   };
 
   const handleApplyParsedKey = (parsed: ParsedAnswerKeyResult) => {
+    setNotice(null);
     setCorrectAnswers((prev) => {
       const next = { ...prev, ...parsed.answers };
       parsed.removedQuestions.forEach((q) => delete next[q]);
@@ -145,8 +147,10 @@ export default function Calculator({
       end < start ||
       end > numQuestions
     ) {
+      setNotice("Plage invalide : vérifiez les numéros et le nom de section.");
       return;
     }
+    setNotice(null);
     setQuestionGroups((previous) => {
       const next = { ...previous };
       for (let question = start; question <= end; question++) {
@@ -169,12 +173,13 @@ export default function Calculator({
 
   const handleCalculate = () => {
     if (keyCount === 0) {
-      alert(
-        "Veuillez renseigner la clé de correction (onglet 'Corrigé / Clé')."
+      setNotice(
+        "Définissez d'abord au moins une réponse dans l'onglet Corrigé / Clé."
       );
       setActiveTab("key");
       return;
     }
+    setNotice(null);
 
     const answersWithAlternatives: Record<number, string[] | string[][]> = {};
     for (let q = 1; q <= numQuestions; q++) {
@@ -208,6 +213,7 @@ export default function Calculator({
     setUserAnswers({});
     setRemovedQuestions([]);
     setQuestionGroups({});
+    setNotice(null);
     if (onResetParams) {
       onResetParams();
     }
@@ -217,7 +223,7 @@ export default function Calculator({
     return (
       <ExamResults
         evaluation={evaluation}
-        examTitle={`Examen Personnalisé (${numQuestions} Questions)`}
+        examTitle={`Examen (${numQuestions} questions)`}
         scoringMethodName={scoringName}
         onModifyAnswers={() => setEvaluation(null)}
         onReset={handleResetAll}
@@ -227,24 +233,27 @@ export default function Calculator({
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-4">
-      {/* Tab Switcher - Phone Ergonomic (50/50 split) */}
-      <div className="bg-zinc-900/90 border border-zinc-800 p-1.5 rounded-2xl backdrop-blur-md shadow-lg">
+      {/* Tab Switcher */}
+      <div className="bg-zinc-900/90 border border-zinc-800 p-1.5 rounded-2xl">
         <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
-            onClick={() => setActiveTab("answers")}
-            className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition active:scale-95 cursor-pointer ${
+            onClick={() => {
+              setActiveTab("answers");
+              setNotice(null);
+            }}
+            className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-[10px] text-xs sm:text-sm font-semibold transition-colors duration-150 cursor-pointer touch-manipulation ${
               activeTab === "answers"
-                ? "bg-blue-600 text-white shadow-md shadow-blue-500/25"
-                : "text-zinc-400 hover:text-white"
+                ? "bg-teal-500 text-zinc-950 font-bold"
+                : "text-zinc-300 hover:text-zinc-50"
             }`}>
-            <UserCheck className="w-4 h-4 shrink-0" />
-            <span>Vos Réponses</span>
+            <UserCheck className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span>Vos réponses</span>
             <span
-              className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
+              className={`text-[11px] px-1.5 py-0.5 rounded-md tabular-nums ${
                 activeTab === "answers"
-                  ? "bg-blue-700 text-white"
-                  : "bg-zinc-800 text-zinc-400"
+                  ? "bg-teal-700/30 text-zinc-950 font-bold"
+                  : "bg-zinc-800 text-zinc-300"
               }`}>
               {answersCount}/{activeTotal}
             </span>
@@ -252,19 +261,22 @@ export default function Calculator({
 
           <button
             type="button"
-            onClick={() => setActiveTab("key")}
-            className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition active:scale-95 cursor-pointer ${
+            onClick={() => {
+              setActiveTab("key");
+              setNotice(null);
+            }}
+            className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-[10px] text-xs sm:text-sm font-semibold transition-colors duration-150 cursor-pointer touch-manipulation ${
               activeTab === "key"
-                ? "bg-amber-600 text-white shadow-md shadow-amber-500/25"
-                : "text-zinc-400 hover:text-white"
+                ? "bg-zinc-100 text-zinc-950 font-bold"
+                : "text-zinc-300 hover:text-zinc-50"
             }`}>
-            <KeyRound className="w-4 h-4 shrink-0" />
+            <KeyRound className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             <span>Corrigé / Clé</span>
             <span
-              className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
+              className={`text-[11px] px-1.5 py-0.5 rounded-md tabular-nums ${
                 activeTab === "key"
-                  ? "bg-amber-700 text-white"
-                  : "bg-zinc-800 text-zinc-400"
+                  ? "bg-zinc-300 text-zinc-950 font-bold"
+                  : "bg-zinc-800 text-zinc-300"
               }`}>
               {keyCount}/{activeTotal}
             </span>
@@ -272,34 +284,50 @@ export default function Calculator({
         </div>
       </div>
 
+      {/* Inline validation notice */}
+      {notice && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs font-medium text-amber-300 animate-in fade-in duration-150">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span>{notice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            aria-label="Fermer l'alerte"
+            className="text-amber-300 hover:text-white p-0.5">
+            <X className="w-4 h-4" strokeWidth={1.75} />
+          </button>
+        </div>
+      )}
+
       {/* Compact Section / Plage Configurator inside Key tab */}
       {activeTab === "key" && (
         <details className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5 sm:p-4">
-          <summary className="cursor-pointer text-xs sm:text-sm font-bold text-white flex items-center justify-between gap-2 list-none">
+          <summary className="cursor-pointer text-xs sm:text-sm font-semibold text-zinc-100 flex items-center justify-between gap-2 list-none">
             <span className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-blue-400" />
-              <span>Sections / Plages (Théorie, Clinique...)</span>
+              <Layers className="w-4 h-4 text-teal-400" strokeWidth={1.75} />
+              <span>Sections (Théorie, Clinique...)</span>
             </span>
-            <span className="text-[11px] font-normal text-zinc-400">
+            <span className="text-xs font-normal text-zinc-400 tabular-nums">
               {groupSummaries.length} section
-              {groupSummaries.length > 1 ? "s" : ""} ·{" "}
-              {removedQuestions.length} annulée
-              {removedQuestions.length > 1 ? "s" : ""}
+              {groupSummaries.length > 1 ? "s" : ""} · {removedQuestions.length}{" "}
+              annulée{removedQuestions.length > 1 ? "s" : ""}
             </span>
           </summary>
 
           <div className="mt-3 pt-3 border-t border-zinc-800 space-y-3">
-            {/* Quick name preset chips */}
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[11px] text-zinc-500">Suggestions :</span>
               {PRESET_GROUP_NAMES.map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setRangeGroup(preset)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                  className={`px-2.5 py-1 rounded-[8px] text-xs font-semibold transition-colors duration-150 cursor-pointer ${
                     rangeGroup === preset
-                      ? "bg-blue-600 text-white"
+                      ? "bg-teal-500 text-zinc-950"
                       : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
                   }`}>
                   {preset}
@@ -316,7 +344,7 @@ export default function Calculator({
                 value={rangeStart}
                 onChange={(event) => setRangeStart(event.target.value)}
                 placeholder="De Q"
-                className="rounded-xl border border-zinc-700 bg-zinc-950 p-2 text-xs text-white"
+                className="rounded-[8px] border border-zinc-700 bg-zinc-950 p-2 text-xs text-zinc-100 tabular-nums"
               />
               <input
                 aria-label="Fin de plage"
@@ -326,20 +354,20 @@ export default function Calculator({
                 value={rangeEnd}
                 onChange={(event) => setRangeEnd(event.target.value)}
                 placeholder="À Q"
-                className="rounded-xl border border-zinc-700 bg-zinc-950 p-2 text-xs text-white"
+                className="rounded-[8px] border border-zinc-700 bg-zinc-950 p-2 text-xs text-zinc-100 tabular-nums"
               />
               <input
                 aria-label="Nom du groupe"
                 value={rangeGroup}
                 onChange={(event) => setRangeGroup(event.target.value)}
-                placeholder="Ex: Théorie, Clinique..."
-                className="rounded-xl border border-zinc-700 bg-zinc-950 p-2 text-xs text-white"
+                placeholder="Nom de section"
+                className="rounded-[8px] border border-zinc-700 bg-zinc-950 p-2 text-xs text-zinc-100"
               />
               <button
                 type="button"
                 onClick={handleApplyRange}
-                className="rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-500 active:scale-95 transition">
-                Appliquer la plage
+                className="rounded-[8px] bg-teal-500 px-3 py-2 text-xs font-bold text-zinc-950 hover:bg-teal-400 transition-colors duration-150 cursor-pointer">
+                Appliquer
               </button>
             </div>
 
@@ -348,7 +376,7 @@ export default function Calculator({
                 {groupSummaries.map((g) => (
                   <span
                     key={g.name}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/25 text-xs text-blue-300 font-semibold">
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-500/10 border border-teal-500/25 text-xs text-teal-300 font-semibold tabular-nums">
                     <span>
                       {g.name} (Q{g.min}–Q{g.max})
                     </span>
@@ -356,8 +384,8 @@ export default function Calculator({
                       type="button"
                       onClick={() => handleRemoveGroup(g.name)}
                       aria-label={`Supprimer ${g.name}`}
-                      className="text-blue-400 hover:text-white">
-                      <X className="w-3 h-3" />
+                      className="text-teal-300 hover:text-white">
+                      <X className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </button>
                   </span>
                 ))}
@@ -373,8 +401,7 @@ export default function Calculator({
           numQuestions={numQuestions}
           answers={userAnswers}
           onChange={setUserAnswers}
-          label="Vos Réponses Étudiant"
-          badge={`${answersCount}/${activeTotal} cochées`}
+          label="Vos réponses"
           removedQuestions={removedQuestions}
           questionGroups={questionGroups}
           onCalculate={handleCalculate}
@@ -385,8 +412,7 @@ export default function Calculator({
           numQuestions={numQuestions}
           answers={correctAnswers}
           onChange={setCorrectAnswers}
-          label="Clé de Correction Officielle"
-          badge={`${keyCount}/${activeTotal} définies`}
+          label="Clé de correction"
           removedQuestions={removedQuestions}
           onToggleRemoved={handleToggleRemoved}
           questionGroups={questionGroups}
@@ -395,40 +421,40 @@ export default function Calculator({
           onAlternativeAnswersChange={setAlternativeAnswers}
           onApplyParsedKey={handleApplyParsedKey}
           onCalculate={() => setActiveTab("answers")}
-          calculateButtonLabel="Valider la clé"
+          calculateButtonLabel="Passer à mes réponses"
         />
       )}
 
       {/* Desktop/Tablet Calculate Footer */}
-      <div className="hidden sm:flex items-center justify-between p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 text-xs text-zinc-400">
+      <div className="hidden sm:flex items-center justify-between p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 text-xs text-zinc-400">
         <div>
-          Barème : <b className="text-zinc-200">{scoringName}</b>
+          Barème : <span className="text-zinc-100 font-semibold">{scoringName}</span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           {activeTab === "answers" ? (
             <button
               type="button"
               onClick={() => setActiveTab("key")}
-              className="text-amber-400 hover:underline flex items-center gap-1 font-semibold">
-              Renseigner la clé de correction
-              <ArrowRight className="w-3.5 h-3.5" />
+              className="text-zinc-200 hover:text-teal-400 flex items-center gap-1 font-semibold transition-colors duration-150 cursor-pointer">
+              <span>Définir la clé</span>
+              <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           ) : (
             <button
               type="button"
               onClick={() => setActiveTab("answers")}
-              className="text-blue-400 hover:underline flex items-center gap-1 font-semibold">
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Retourner à mes réponses
+              className="text-zinc-200 hover:text-teal-400 flex items-center gap-1 font-semibold transition-colors duration-150 cursor-pointer">
+              <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Mes réponses</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={handleCalculate}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-zinc-950 font-extrabold hover:from-emerald-400 hover:to-teal-400 transition shadow-lg shadow-emerald-500/20 cursor-pointer">
-            <CalcIcon className="w-4 h-4" />
+            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-zinc-950 font-bold text-sm transition-colors duration-150 cursor-pointer">
+            <CalcIcon className="w-4 h-4" strokeWidth={1.75} />
             <span>Calculer ma note</span>
           </button>
         </div>

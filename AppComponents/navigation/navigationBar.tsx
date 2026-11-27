@@ -24,12 +24,10 @@ export default function NavigationBar() {
     setMounted(true);
   }, []);
 
-  // Close mobile menu on route change
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
-  // Close mobile menu on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -40,7 +38,6 @@ export default function NavigationBar() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Lock body scroll when mobile drawer is open
   useEffect(() => {
     if (!isMobileMenuOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -54,23 +51,21 @@ export default function NavigationBar() {
     {
       href: "/",
       label: "Calculateur",
-      subtitle: "Mode personnalisé manuel",
+      subtitle: "Saisie libre de grille",
       icon: Calculator,
       isActive: pathname === "/",
-      badge: "Rapide",
     },
     {
       href: "/ConstantineExams",
-      label: "Examens de Constantine",
-      subtitle: "Annales et sujets officiels",
+      label: "Annales Constantine",
+      subtitle: "Sujets et corrigés officiels",
       icon: GraduationCap,
       isActive: pathname?.startsWith("/ConstantineExams"),
-      badge: "Faculté",
     },
     {
       href: "/HowDoesItWork",
-      label: "Comment ça marche ?",
-      subtitle: "Barèmes et guide d'utilisation",
+      label: "Barèmes & Aide",
+      subtitle: "Règles de notation",
       icon: HelpCircle,
       isActive: pathname?.startsWith("/HowDoesItWork"),
     },
@@ -84,30 +79,16 @@ export default function NavigationBar() {
             role="dialog"
             aria-modal="true"
             aria-label="Menu de navigation">
-            {/* Full-screen Backdrop below header (outside header stacking context) */}
             <div
               onClick={() => setIsMobileMenuOpen(false)}
               style={{ backgroundColor: "rgba(0, 0, 0, 0.72)" }}
               className="fixed inset-0 top-16"
             />
 
-            {/* Solid Drawer Panel below header */}
             <div
               style={{ backgroundColor: "#09090b" }}
-              className="fixed top-16 left-0 right-0 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-zinc-800 shadow-2xl p-4 space-y-2 safe-area-bottom">
-              <div className="flex items-center justify-between px-2 pt-1 pb-2">
-                <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-                  Menu de Navigation
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="text-xs font-semibold text-zinc-400 hover:text-white px-2 py-1 rounded-lg touch-manipulation">
-                  Fermer
-                </button>
-              </div>
-
-              <div className="space-y-1.5">
+              className="fixed top-16 left-0 right-0 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-zinc-800 shadow-2xl p-4 space-y-3 safe-area-bottom">
+              <div className="space-y-2">
                 {navLinks.map((link) => {
                   const Icon = link.icon;
                   return (
@@ -115,42 +96,36 @@ export default function NavigationBar() {
                       key={link.href}
                       href={link.href}
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className={`flex items-center justify-between p-3.5 rounded-2xl transition touch-manipulation ${
+                      className={`flex items-center justify-between p-3 rounded-2xl transition-colors duration-150 touch-manipulation ${
                         link.isActive
-                          ? "bg-zinc-800 text-white font-bold border border-zinc-700 shadow-sm"
+                          ? "bg-zinc-800 text-zinc-50 border border-teal-500/40"
                           : "bg-zinc-900 text-zinc-200 active:bg-zinc-800 border border-zinc-800"
                       }`}>
                       <div className="flex items-center gap-3">
                         <div
-                          className={`p-2 rounded-xl ${
+                          className={`p-2 rounded-lg ${
                             link.isActive
-                              ? "bg-blue-600 text-white shadow-md"
+                              ? "bg-teal-500 text-zinc-950"
                               : "bg-zinc-800 text-zinc-300"
                           }`}>
-                          <Icon className="w-4 h-4 pointer-events-none" />
+                          <Icon
+                            className="w-4 h-4 pointer-events-none"
+                            strokeWidth={1.75}
+                          />
                         </div>
                         <div className="text-left">
-                          <div className="text-sm font-bold flex items-center gap-2">
-                            <span>{link.label}</span>
-                            {link.badge && (
-                              <span
-                                className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                                  link.isActive
-                                    ? "bg-blue-500/20 text-blue-300"
-                                    : "bg-zinc-800 text-zinc-400"
-                                }`}>
-                                {link.badge}
-                              </span>
-                            )}
+                          <div className="text-sm font-semibold">
+                            {link.label}
                           </div>
-                          {link.subtitle && (
-                            <div className="text-[11px] text-zinc-400 font-normal">
-                              {link.subtitle}
-                            </div>
-                          )}
+                          <div className="text-xs text-zinc-400">
+                            {link.subtitle}
+                          </div>
                         </div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-zinc-500 pointer-events-none" />
+                      <ChevronRight
+                        className="w-4 h-4 text-zinc-400 pointer-events-none"
+                        strokeWidth={1.75}
+                      />
                     </Link>
                   );
                 })}
@@ -162,11 +137,14 @@ export default function NavigationBar() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-900 text-zinc-300 active:bg-zinc-800 transition touch-manipulation">
-                  <span className="text-xs font-semibold">
+                  className="flex items-center justify-between p-3 rounded-2xl bg-zinc-900 text-zinc-300 active:bg-zinc-800 transition-colors duration-150 touch-manipulation">
+                  <span className="text-xs font-medium">
                     Club Health IT Constantine
                   </span>
-                  <ExternalLink className="w-3.5 h-3.5 text-zinc-400 pointer-events-none" />
+                  <ExternalLink
+                    className="w-4 h-4 text-zinc-400 pointer-events-none"
+                    strokeWidth={1.75}
+                  />
                 </Link>
               </div>
             </div>
@@ -180,18 +158,16 @@ export default function NavigationBar() {
       <header
         style={{ backgroundColor: "rgba(9, 9, 11, 0.92)" }}
         className="sticky top-0 z-50 w-full border-b border-zinc-800 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-          {/* Logo */}
+        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link
             href="/"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="flex items-center gap-3 group">
-            <div className="w-36 md:w-44 transition group-hover:opacity-90">
+            className="flex items-center">
+            <div className="w-36 md:w-40 transition-opacity hover:opacity-90">
               <HITlogo />
             </div>
           </Link>
 
-          {/* Desktop Navigation Links */}
           <nav className="hidden md:flex items-center gap-1 text-sm font-medium">
             {navLinks.map((link) => {
               const Icon = link.icon;
@@ -199,15 +175,16 @@ export default function NavigationBar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-colors duration-150 ${
                     link.isActive
-                      ? "bg-zinc-800 text-white font-semibold"
-                      : "text-zinc-400 hover:text-white hover:bg-zinc-900"
+                      ? "bg-zinc-800 text-zinc-50 font-semibold"
+                      : "text-zinc-400 hover:text-zinc-50 hover:bg-zinc-900"
                   }`}>
                   <Icon
                     className={`w-4 h-4 ${
-                      link.isActive ? "text-blue-400" : "text-zinc-500"
+                      link.isActive ? "text-teal-400" : "text-zinc-400"
                     }`}
+                    strokeWidth={1.75}
                   />
                   <span>{link.label}</span>
                 </Link>
@@ -218,13 +195,12 @@ export default function NavigationBar() {
               href="https://linktr.ee/Health._it"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-900 transition ml-2">
-              <span>Health IT Club</span>
-              <ExternalLink className="w-3.5 h-3.5 text-zinc-500" />
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-zinc-400 hover:text-zinc-50 hover:bg-zinc-900 transition-colors duration-150 ml-1">
+              <span>Health IT</span>
+              <ExternalLink className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.75} />
             </Link>
           </nav>
 
-          {/* Mobile Hamburger Button (44x44px touch target) */}
           <div className="md:hidden">
             <button
               type="button"
@@ -235,11 +211,11 @@ export default function NavigationBar() {
                   ? "Fermer le menu"
                   : "Ouvrir le menu de navigation"
               }
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-100 active:bg-zinc-800 transition cursor-pointer touch-manipulation select-none">
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-100 active:bg-zinc-800 transition-colors duration-150 cursor-pointer touch-manipulation select-none">
               {isMobileMenuOpen ? (
-                <X className="w-5 h-5 pointer-events-none" />
+                <X className="w-5 h-5 pointer-events-none" strokeWidth={1.75} />
               ) : (
-                <Menu className="w-5 h-5 pointer-events-none" />
+                <Menu className="w-5 h-5 pointer-events-none" strokeWidth={1.75} />
               )}
             </button>
           </div>

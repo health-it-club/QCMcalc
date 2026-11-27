@@ -19,32 +19,13 @@ export default function NumbreOfQuestions({
   };
 
   return (
-    <div className="flex flex-col items-center w-full max-w-lg mx-auto space-y-3">
-      <label
-        htmlFor="numQuestions"
-        className="text-xs sm:text-sm font-bold text-zinc-300 text-center">
-        Nombre total de questions dans l'épreuve
-      </label>
-
-      {/* Preset Chips: 3 columns on phone, 6 columns on desktop */}
-      <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center justify-center gap-2 w-full">
-        {PRESETS.map((preset) => (
-          <button
-            key={preset}
-            type="button"
-            onClick={() => onChange(preset)}
-            className={`py-2.5 sm:py-1.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition active:scale-95 cursor-pointer text-center ${
-              value === preset
-                ? "bg-blue-600 text-white shadow-md shadow-blue-500/25 ring-1 ring-blue-400"
-                : "bg-zinc-800/90 text-zinc-300 hover:bg-zinc-700 hover:text-white border border-zinc-700/80"
-            }`}>
-            {preset} QCMs
-          </button>
-        ))}
-      </div>
-
-      {/* Custom input */}
-      <div className="w-full max-w-xs pt-1">
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <label
+          htmlFor="numQuestions"
+          className="text-xs sm:text-sm font-semibold text-zinc-200">
+          Nombre de questions
+        </label>
         <input
           type="number"
           min="1"
@@ -53,10 +34,26 @@ export default function NumbreOfQuestions({
           value={value > 0 ? value : ""}
           onChange={handleChange}
           id="numQuestions"
-          placeholder="Ou entrez un nombre (ex: 45)"
+          placeholder="Autre (1–200)"
           inputMode="numeric"
-          className="w-full px-4 py-2.5 bg-zinc-950 border border-zinc-700 rounded-xl text-center text-white placeholder-zinc-500 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+          className="w-28 px-3 py-1.5 bg-zinc-950 border border-zinc-700 rounded-[8px] text-center text-zinc-50 placeholder-zinc-500 text-xs sm:text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-500 transition-colors duration-150"
         />
+      </div>
+
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        {PRESETS.map((preset) => (
+          <button
+            key={preset}
+            type="button"
+            onClick={() => onChange(preset)}
+            className={`py-2.5 sm:py-2 px-3 rounded-[8px] text-xs sm:text-sm font-semibold tabular-nums transition-colors duration-150 cursor-pointer text-center touch-manipulation ${
+              value === preset
+                ? "bg-teal-500 text-zinc-950 font-bold"
+                : "bg-zinc-800 text-zinc-200 hover:bg-zinc-700 border border-zinc-700/80"
+            }`}>
+            {preset} QCM
+          </button>
+        ))}
       </div>
     </div>
   );

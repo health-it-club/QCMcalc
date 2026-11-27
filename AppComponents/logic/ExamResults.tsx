@@ -25,40 +25,40 @@ interface ExamResultsProps {
 function getGradeStyle(grade: number) {
   if (grade >= 16) {
     return {
-      mention: "Très Bien - Admis",
+      mention: "Très Bien — Admis",
       gradeColor: "text-emerald-400",
-      gradeBg: "bg-emerald-500/10 border-emerald-500/20",
+      gradeBg: "bg-emerald-500/10 border-emerald-500/25",
       strokeColor: "#10b981",
     };
   }
   if (grade >= 14) {
     return {
-      mention: "Bien - Admis",
+      mention: "Bien — Admis",
       gradeColor: "text-teal-400",
-      gradeBg: "bg-teal-500/10 border-teal-500/20",
+      gradeBg: "bg-teal-500/10 border-teal-500/25",
       strokeColor: "#14b8a6",
     };
   }
   if (grade >= 12) {
     return {
-      mention: "Assez Bien - Admis",
-      gradeColor: "text-blue-400",
-      gradeBg: "bg-blue-500/10 border-blue-500/20",
-      strokeColor: "#3b82f6",
+      mention: "Assez Bien — Admis",
+      gradeColor: "text-teal-300",
+      gradeBg: "bg-teal-500/10 border-teal-500/25",
+      strokeColor: "#2dd4bf",
     };
   }
   if (grade >= 10) {
     return {
-      mention: "Passable - Admis",
+      mention: "Passable — Admis",
       gradeColor: "text-amber-400",
-      gradeBg: "bg-amber-500/10 border-amber-500/20",
+      gradeBg: "bg-amber-500/10 border-amber-500/25",
       strokeColor: "#f59e0b",
     };
   }
   return {
     mention: "Ajourné",
     gradeColor: "text-rose-400",
-    gradeBg: "bg-rose-500/10 border-rose-500/20",
+    gradeBg: "bg-rose-500/10 border-rose-500/25",
     strokeColor: "#f43f5e",
   };
 }
@@ -91,19 +91,19 @@ function ScoreGauge({ grade }: { grade: number }) {
           strokeDashoffset={strokeDashoffset}
           strokeLinecap="round"
           fill="transparent"
-          className="transition-all duration-1000 ease-out"
+          className="transition-all duration-700 ease-out"
         />
       </svg>
 
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center tabular-nums">
         <span
-          className={`text-3xl sm:text-4xl font-black tracking-tight ${gradeColor}`}>
+          className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${gradeColor}`}>
           {grade.toFixed(2)}
         </span>
-        <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-          sur 20
+        <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+          / 20
         </span>
-        <span className="text-[10px] text-zinc-500 font-mono">
+        <span className="text-[11px] text-zinc-400">
           {percentage.toFixed(1)}%
         </span>
       </div>
@@ -113,7 +113,7 @@ function ScoreGauge({ grade }: { grade: number }) {
 
 export default function ExamResults({
   evaluation,
-  examTitle = "Résultats de l'évaluation",
+  examTitle = "Résultats",
   scoringMethodName,
   onModifyAnswers,
   onReset,
@@ -152,127 +152,119 @@ export default function ExamResults({
   });
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-4 sm:space-y-6 pb-20 sm:pb-6">
+    <div className="w-full max-w-4xl mx-auto space-y-6 pb-20 sm:pb-6">
       {/* Hero Card */}
-      <div className="bg-zinc-900/90 border border-zinc-800 rounded-3xl p-4 sm:p-8 backdrop-blur-md shadow-2xl overflow-hidden relative">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-6 relative z-10">
-          {/* Left Details */}
-          <div className="text-center sm:text-left space-y-2.5 w-full sm:w-auto">
+      <div className="bg-zinc-900/90 border border-zinc-800 rounded-[24px] p-4 sm:p-6 shadow-xl">
+        <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-6">
+          <div className="text-center sm:text-left space-y-3 w-full sm:w-auto">
             {!hasGroups ? (
               <span
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${gradeBg} ${gradeColor}`}>
-                <Award className="w-4 h-4" />
+                <Award className="w-4 h-4" strokeWidth={1.75} />
                 {mention}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border bg-blue-500/10 border-blue-500/20 text-blue-400">
-                <Layers className="w-4 h-4" />
-                Résultats indépendants par section
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border bg-teal-500/10 border-teal-500/25 text-teal-300">
+                <Layers className="w-4 h-4" strokeWidth={1.75} />
+                Notes indépendantes par section
               </span>
             )}
 
-            <h2 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h2 className="text-xl sm:text-3xl font-extrabold text-zinc-50 tracking-tight text-balance">
               {examTitle}
             </h2>
 
             {scoringMethodName && (
-              <p className="text-xs sm:text-sm text-zinc-400">
-                Barème :{" "}
-                <span className="text-zinc-200 font-medium">
-                  {scoringMethodName}
-                </span>
+              <p className="text-xs sm:text-sm text-zinc-300">
+                Barème : <span className="font-semibold text-zinc-100">{scoringMethodName}</span>
               </p>
             )}
 
-            <p className="text-[11px] sm:text-xs text-zinc-500">
+            <p className="text-xs text-zinc-400 tabular-nums">
               {countedQuestions} question{countedQuestions > 1 ? "s" : ""} comptabilisée{countedQuestions > 1 ? "s" : ""}
-              {!hasGroups ? ` • Score brut : ${totalScore.toFixed(2)} pts` : ""}
+              {!hasGroups ? ` · ${totalScore.toFixed(2)} pts` : ""}
               {removedCount > 0
-                ? ` • ${removedCount} question${removedCount > 1 ? "s" : ""} annulée${removedCount > 1 ? "s" : ""}`
+                ? ` · ${removedCount} annulée${removedCount > 1 ? "s" : ""}`
                 : ""}
             </p>
 
-            {/* Quick Actions for phone */}
-            <div className="flex flex-col sm:flex-row gap-2 pt-2">
+            <div className="flex flex-col sm:flex-row gap-2 pt-1">
               <button
                 type="button"
                 onClick={onModifyAnswers}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-zinc-800 text-zinc-200 hover:text-white hover:bg-zinc-700 transition border border-zinc-700 active:scale-95 cursor-pointer">
-                <Edit3 className="w-4 h-4 text-blue-400" />
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-[8px] text-xs sm:text-sm font-semibold bg-teal-500 hover:bg-teal-400 text-zinc-950 transition-colors duration-150 cursor-pointer touch-manipulation">
+                <Edit3 className="w-4 h-4" strokeWidth={1.75} />
                 <span>Modifier mes réponses</span>
               </button>
 
               <button
                 type="button"
                 onClick={onReset}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-zinc-800 text-zinc-200 hover:text-white hover:bg-zinc-700 transition border border-zinc-700 active:scale-95 cursor-pointer">
-                <RotateCcw className="w-4 h-4 text-amber-400" />
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-[8px] text-xs sm:text-sm font-semibold bg-zinc-800 text-zinc-100 hover:bg-zinc-700 transition-colors duration-150 border border-zinc-700 cursor-pointer touch-manipulation">
+                <RotateCcw className="w-4 h-4 text-zinc-300" strokeWidth={1.75} />
                 <span>Recommencer</span>
               </button>
             </div>
           </div>
 
-          {/* Right Circular Gauge ONLY when no sections are configured */}
           {!hasGroups && <ScoreGauge grade={grade} />}
         </div>
 
-        {/* 2x2 Metric Cards when no sections (summary per section lives in section cards below) */}
+        {/* 2x2 Metric Cards when no sections */}
         {!hasGroups && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mt-6 pt-5 border-t border-zinc-800">
-            <div className="p-3 rounded-2xl bg-zinc-950/60 border border-zinc-800 flex items-center gap-2.5">
-              <div className="p-1.5 rounded-xl bg-emerald-500/10 text-emerald-400">
-                <CheckCircle2 className="w-4 h-4" />
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-6 pt-5 border-t border-zinc-800">
+            <div className="p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800 flex items-center gap-2.5">
+              <div className="p-1.5 rounded-[8px] bg-emerald-500/10 text-emerald-400">
+                <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
               </div>
-              <div>
-                <div className="text-base sm:text-lg font-bold text-white">
+              <div className="tabular-nums">
+                <div className="text-base sm:text-lg font-bold text-zinc-50">
                   {correctCount}
                 </div>
-                <div className="text-[11px] text-zinc-400">Correctes</div>
+                <div className="text-xs text-zinc-400">Correctes</div>
               </div>
             </div>
 
-            <div className="p-3 rounded-2xl bg-zinc-950/60 border border-zinc-800 flex items-center gap-2.5">
-              <div className="p-1.5 rounded-xl bg-amber-500/10 text-amber-400">
-                <AlertTriangle className="w-4 h-4" />
+            <div className="p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800 flex items-center gap-2.5">
+              <div className="p-1.5 rounded-[8px] bg-amber-500/10 text-amber-400">
+                <AlertTriangle className="w-4 h-4" strokeWidth={1.75} />
               </div>
-              <div>
-                <div className="text-base sm:text-lg font-bold text-white">
+              <div className="tabular-nums">
+                <div className="text-base sm:text-lg font-bold text-zinc-50">
                   {partialCount}
                 </div>
-                <div className="text-[11px] text-zinc-400">Partielles</div>
+                <div className="text-xs text-zinc-400">Partielles</div>
               </div>
             </div>
 
-            <div className="p-3 rounded-2xl bg-zinc-950/60 border border-zinc-800 flex items-center gap-2.5">
-              <div className="p-1.5 rounded-xl bg-rose-500/10 text-rose-400">
-                <XCircle className="w-4 h-4" />
+            <div className="p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800 flex items-center gap-2.5">
+              <div className="p-1.5 rounded-[8px] bg-rose-500/10 text-rose-400">
+                <XCircle className="w-4 h-4" strokeWidth={1.75} />
               </div>
-              <div>
-                <div className="text-base sm:text-lg font-bold text-white">
+              <div className="tabular-nums">
+                <div className="text-base sm:text-lg font-bold text-zinc-50">
                   {wrongCount}
                 </div>
-                <div className="text-[11px] text-zinc-400">Erreurs</div>
+                <div className="text-xs text-zinc-400">Erreurs</div>
               </div>
             </div>
 
-            <div className="p-3 rounded-2xl bg-zinc-950/60 border border-zinc-800 flex items-center gap-2.5">
-              <div className="p-1.5 rounded-xl bg-zinc-500/10 text-zinc-400">
-                <HelpCircle className="w-4 h-4" />
+            <div className="p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800 flex items-center gap-2.5">
+              <div className="p-1.5 rounded-[8px] bg-zinc-800 text-zinc-300">
+                <HelpCircle className="w-4 h-4" strokeWidth={1.75} />
               </div>
-              <div>
-                <div className="text-base sm:text-lg font-bold text-white">
+              <div className="tabular-nums">
+                <div className="text-base sm:text-lg font-bold text-zinc-50">
                   {unansweredCount}
                 </div>
-                <div className="text-[11px] text-zinc-400">Non répondues</div>
+                <div className="text-xs text-zinc-400">Vides</div>
               </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* Independent Section Results (No global grade) */}
+      {/* Independent Section Results */}
       {hasGroups && groups.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {groups.map((group) => {
@@ -280,20 +272,19 @@ export default function ExamResults({
             return (
               <div
                 key={group.name}
-                className="bg-zinc-900/90 border border-zinc-800 rounded-3xl p-5 backdrop-blur-md shadow-xl flex flex-col justify-between gap-4">
+                className="bg-zinc-900/90 border border-zinc-800 rounded-[24px] p-4 sm:p-5 shadow-xl flex flex-col justify-between gap-4">
                 <div className="flex items-center justify-between gap-4">
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${gStyle.gradeBg} ${gStyle.gradeColor}`}>
-                      <Award className="w-3.5 h-3.5" />
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${gStyle.gradeBg} ${gStyle.gradeColor}`}>
+                      <Award className="w-3.5 h-3.5" strokeWidth={1.75} />
                       {gStyle.mention}
                     </span>
-                    <h3 className="text-lg sm:text-xl font-extrabold text-white">
+                    <h3 className="text-lg sm:text-xl font-bold text-zinc-50 text-balance">
                       {group.name}
                     </h3>
-                    <p className="text-xs text-zinc-400">
-                      {group.totalScore.toFixed(2)} / {group.countedQuestions}{" "}
-                      pts
+                    <p className="text-xs text-zinc-400 tabular-nums">
+                      {group.totalScore.toFixed(2)} / {group.countedQuestions} pts
                       {group.removedCount > 0
                         ? ` · ${group.removedCount} annulée${group.removedCount > 1 ? "s" : ""}`
                         : ""}
@@ -303,30 +294,30 @@ export default function ExamResults({
                   <ScoreGauge grade={group.grade} />
                 </div>
 
-                <div className="grid grid-cols-4 gap-1.5 pt-3 border-t border-zinc-800/80 text-center">
-                  <div className="p-2 rounded-xl bg-zinc-950/60">
+                <div className="grid grid-cols-4 gap-2 pt-3 border-t border-zinc-800 text-center tabular-nums">
+                  <div className="p-2 rounded-[8px] bg-zinc-950/70">
                     <div className="text-sm font-bold text-emerald-400">
                       {group.correctCount}
                     </div>
-                    <div className="text-[10px] text-zinc-500">Justes</div>
+                    <div className="text-[11px] text-zinc-400">Justes</div>
                   </div>
-                  <div className="p-2 rounded-xl bg-zinc-950/60">
+                  <div className="p-2 rounded-[8px] bg-zinc-950/70">
                     <div className="text-sm font-bold text-amber-400">
                       {group.partialCount}
                     </div>
-                    <div className="text-[10px] text-zinc-500">Partielles</div>
+                    <div className="text-[11px] text-zinc-400">Partielles</div>
                   </div>
-                  <div className="p-2 rounded-xl bg-zinc-950/60">
+                  <div className="p-2 rounded-[8px] bg-zinc-950/70">
                     <div className="text-sm font-bold text-rose-400">
                       {group.wrongCount}
                     </div>
-                    <div className="text-[10px] text-zinc-500">Fautes</div>
+                    <div className="text-[11px] text-zinc-400">Fautes</div>
                   </div>
-                  <div className="p-2 rounded-xl bg-zinc-950/60">
-                    <div className="text-sm font-bold text-zinc-400">
+                  <div className="p-2 rounded-[8px] bg-zinc-950/70">
+                    <div className="text-sm font-bold text-zinc-300">
                       {group.unansweredCount}
                     </div>
-                    <div className="text-[10px] text-zinc-500">Vides</div>
+                    <div className="text-[11px] text-zinc-400">Vides</div>
                   </div>
                 </div>
               </div>
@@ -336,22 +327,21 @@ export default function ExamResults({
       )}
 
       {/* Review Section */}
-      <div className="bg-zinc-900/80 border border-zinc-800 rounded-3xl p-4 sm:p-6 backdrop-blur-md shadow-xl space-y-3.5">
-        <div className="space-y-2.5 pb-3 border-b border-zinc-800">
-          <h3 className="text-base sm:text-lg font-bold text-white">
-            Analyse détaillée par question
+      <div className="bg-zinc-900/90 border border-zinc-800 rounded-[24px] p-4 sm:p-6 shadow-xl space-y-4">
+        <div className="space-y-3 pb-3 border-b border-zinc-800">
+          <h3 className="text-base sm:text-lg font-bold text-zinc-50 text-balance">
+            Détail par question
           </h3>
 
-          {/* Section filter strip when sections exist */}
           {hasGroups && groups.length > 1 && (
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
               <button
                 type="button"
                 onClick={() => setSectionFilter("all")}
-                className={`px-3 py-1 text-xs font-bold rounded-xl transition shrink-0 ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors duration-150 shrink-0 cursor-pointer ${
                   sectionFilter === "all"
-                    ? "bg-blue-600 text-white"
-                    : "bg-zinc-950 text-zinc-400"
+                    ? "bg-teal-500 text-zinc-950 font-bold"
+                    : "bg-zinc-950 text-zinc-300 border border-zinc-800"
                 }`}>
                 Toutes les sections
               </button>
@@ -360,10 +350,10 @@ export default function ExamResults({
                   key={g.name}
                   type="button"
                   onClick={() => setSectionFilter(g.name)}
-                  className={`px-3 py-1 text-xs font-bold rounded-xl transition shrink-0 ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors duration-150 shrink-0 cursor-pointer ${
                     sectionFilter === g.name
-                      ? "bg-blue-600 text-white"
-                      : "bg-zinc-950 text-zinc-400"
+                      ? "bg-teal-500 text-zinc-950 font-bold"
+                      : "bg-zinc-950 text-zinc-300 border border-zinc-800"
                   }`}>
                   {g.name}
                 </button>
@@ -371,45 +361,44 @@ export default function ExamResults({
             </div>
           )}
 
-          {/* Horizontally scrollable status filter pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 tabular-nums">
             <button
               type="button"
               onClick={() => setFilter("all")}
-              className={`px-3 py-1.5 text-xs font-bold rounded-xl transition shrink-0 ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors duration-150 shrink-0 cursor-pointer ${
                 filter === "all"
-                  ? "bg-zinc-800 text-white shadow"
-                  : "bg-zinc-950 text-zinc-400"
+                  ? "bg-zinc-100 text-zinc-950 font-bold"
+                  : "bg-zinc-950 text-zinc-300 border border-zinc-800"
               }`}>
               Toutes ({questions.length})
             </button>
             <button
               type="button"
               onClick={() => setFilter("wrong")}
-              className={`px-3 py-1.5 text-xs font-bold rounded-xl transition shrink-0 ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors duration-150 shrink-0 cursor-pointer ${
                 filter === "wrong"
-                  ? "bg-rose-500/20 text-rose-400 border border-rose-500/40"
-                  : "bg-zinc-950 text-zinc-400"
+                  ? "bg-rose-500/20 text-rose-300 border border-rose-500/40"
+                  : "bg-zinc-950 text-zinc-300 border border-zinc-800"
               }`}>
               Fautes ({wrongCount + unansweredCount})
             </button>
             <button
               type="button"
               onClick={() => setFilter("partial")}
-              className={`px-3 py-1.5 text-xs font-bold rounded-xl transition shrink-0 ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors duration-150 shrink-0 cursor-pointer ${
                 filter === "partial"
-                  ? "bg-amber-500/20 text-amber-400 border border-amber-500/40"
-                  : "bg-zinc-950 text-zinc-400"
+                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                  : "bg-zinc-950 text-zinc-300 border border-zinc-800"
               }`}>
               Partielles ({partialCount})
             </button>
             <button
               type="button"
               onClick={() => setFilter("correct")}
-              className={`px-3 py-1.5 text-xs font-bold rounded-xl transition shrink-0 ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors duration-150 shrink-0 cursor-pointer ${
                 filter === "correct"
-                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
-                  : "bg-zinc-950 text-zinc-400"
+                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                  : "bg-zinc-950 text-zinc-300 border border-zinc-800"
               }`}>
               Correctes ({correctCount})
             </button>
@@ -417,10 +406,10 @@ export default function ExamResults({
               <button
                 type="button"
                 onClick={() => setFilter("removed")}
-                className={`px-3 py-1.5 text-xs font-bold rounded-xl transition shrink-0 ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors duration-150 shrink-0 cursor-pointer ${
                   filter === "removed"
-                    ? "bg-zinc-700 text-zinc-200 border border-zinc-600"
-                    : "bg-zinc-950 text-zinc-400"
+                    ? "bg-zinc-700 text-zinc-100 border border-zinc-600"
+                    : "bg-zinc-950 text-zinc-300 border border-zinc-800"
                 }`}>
                 Annulées ({removedCount})
               </button>
@@ -444,80 +433,70 @@ export default function ExamResults({
               const formattedUser =
                 q.userAnswers.length > 0 ? q.userAnswers.join(", ") : "—";
 
-              let badgeStyle = "bg-rose-500/10 text-rose-400 border-rose-500/30";
+              let badgeStyle = "bg-rose-500/10 text-rose-300 border-rose-500/30";
               let statusLabel = "0.0 pt";
               if (q.status === "removed") {
                 badgeStyle = "bg-rose-950/60 text-rose-300 border-rose-800/60";
                 statusLabel = "Question annulée";
               } else if (q.status === "correct") {
                 badgeStyle =
-                  "bg-emerald-500/10 text-emerald-400 border-emerald-500/30";
+                  "bg-emerald-500/10 text-emerald-300 border-emerald-500/30";
                 statusLabel = "+1.0 pt";
               } else if (q.status === "partial") {
                 badgeStyle =
-                  "bg-amber-500/10 text-amber-400 border-amber-500/30";
+                  "bg-amber-500/10 text-amber-300 border-amber-500/30";
                 statusLabel = `+${q.score.toFixed(2)} pt`;
               } else if (q.status === "unanswered") {
-                badgeStyle = "bg-zinc-800 text-zinc-400 border-zinc-700";
+                badgeStyle = "bg-zinc-800 text-zinc-300 border-zinc-700";
                 statusLabel = "Non répondue";
               }
 
               return (
                 <div
                   key={q.questionNumber}
-                  className="p-3 sm:p-3.5 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 space-y-2">
+                  className="p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-xs sm:text-sm text-zinc-200">
-                        Question{" "}
-                        {q.questionNumber < 10
-                          ? `0${q.questionNumber}`
-                          : q.questionNumber}
+                      <span className="font-bold text-xs sm:text-sm text-zinc-100 tabular-nums">
+                        Q{q.questionNumber < 10 ? `0${q.questionNumber}` : q.questionNumber}
                       </span>
                       {hasGroups && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-400 font-medium">
+                        <span className="text-[11px] px-2 py-0.5 rounded-[6px] bg-zinc-800 text-zinc-300 font-medium">
                           {q.groupName}
                         </span>
                       )}
                     </div>
                     <span
-                      className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold border ${badgeStyle}`}>
+                      className={`text-[11px] px-2.5 py-0.5 rounded-full font-semibold border tabular-nums ${badgeStyle}`}>
                       {statusLabel}
                     </span>
                   </div>
 
                   {q.status === "removed" ? (
-                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800/60 text-xs text-zinc-400">
-                      <Ban className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                      <span>
-                        Question annulée — exclue du calcul de la note
-                      </span>
+                    <div className="flex items-center gap-2 px-2.5 py-2 rounded-[8px] bg-zinc-900 border border-zinc-800 text-xs text-zinc-300">
+                      <Ban className="w-3.5 h-3.5 text-rose-400 shrink-0" strokeWidth={1.75} />
+                      <span>Exclue du calcul de la note</span>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2 text-xs font-mono pt-1">
-                      <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800/80">
-                        <div className="text-[10px] text-zinc-500 font-sans mb-0.5">
-                          Votre choix :
-                        </div>
-                        <div
-                          className={`font-bold ${
+                    <div className="flex items-center justify-between gap-3 px-2.5 py-2 rounded-[8px] bg-zinc-900 border border-zinc-800 text-xs tabular-nums">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-zinc-400">Vous :</span>
+                        <span
+                          className={`font-bold truncate ${
                             q.status === "correct"
                               ? "text-emerald-400"
                               : q.status === "partial"
-                              ? "text-amber-400"
+                              ? "text-amber-300"
                               : "text-rose-400"
                           }`}>
                           {formattedUser}
-                        </div>
+                        </span>
                       </div>
-
-                      <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800/80">
-                        <div className="text-[10px] text-zinc-500 font-sans mb-0.5">
-                          Corrigé :
-                        </div>
-                        <div className="font-bold text-white">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-zinc-400">Clé :</span>
+                        <span className="font-bold text-zinc-50">
                           {formattedCorrect}
-                        </div>
+                        </span>
                       </div>
                     </div>
                   )}
