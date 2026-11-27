@@ -5,11 +5,11 @@ import {
   ClipboardPaste,
   Trash2,
   ChevronRight,
-  Hash,
   Ban,
   Plus,
   X,
   Layers,
+  CheckCircle2,
 } from "lucide-react";
 import QuickPasteModal from "./QuickPasteModal";
 import type { ParsedAnswerKeyResult } from "@/lib/qcm-engine";
@@ -38,7 +38,6 @@ export default function AnswerGrille({
   answers,
   onChange,
   label = "Vos Réponses",
-  badge,
   onCalculate,
   calculateButtonLabel = "Calculer ma note",
   removedQuestions = [],
@@ -51,15 +50,24 @@ export default function AnswerGrille({
 }: AnswerGrilleProps) {
   const [activeQuestion, setActiveQuestion] = useState<number>(1);
   const [isPasteOpen, setIsPasteOpen] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const questionRefs = useRef<Record<number, HTMLDivElement | null>>({});
-  const pagerRef = useRef<HTMLDivElement>(null);
+
+  const showFeedback = useCallback((msg: string) => {
+    setFeedback(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!feedback) return;
+    const t = setTimeout(() => setFeedback(null), 2600);
+    return () => clearTimeout(t);
+  }, [feedback]);
 
   const removedSet = useMemo(
     () => new Set(removedQuestions),
     [removedQuestions]
   );
 
-  // Build contiguous question sections/plages when groups are defined
   const sections = useMemo(() => {
     const hasGroups = Object.values(questionGroups).some((g) =>
       Boolean(g && g.trim())
@@ -95,7 +103,6 @@ export default function AnswerGrille({
     return blocks;
   }, [numQuestions, questionGroups]);
 
-  // Toggle single letter for question with tactile haptic feedback
   const toggleLetter = useCallback(
     (qNum: number, letter: string) => {
       if (!isAnswerKey && removedSet.has(qNum)) return;
@@ -157,7 +164,6 @@ export default function AnswerGrille({
     }
   };
 
-  // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -253,131 +259,125 @@ export default function AnswerGrille({
       );
       onAlternativeAnswersChange(updatedAlternatives);
     }
+    const count = Object.keys(parsed).length;
+    showFeedback(`${count} réponse${count > 1 ? "s" : ""} appliquée${count > 1 ? "s" : ""}`);
+  };
+
+  const handleApplyKeyWithFeedback = (parsed: ParsedAnswerKeyResult) => {
+    onApplyParsedKey?.(parsed);
+    const total =
+      Object.keys(parsed.answers).length + parsed.removedQuestions.length;
+    showFeedback(`${total} question${total > 1 ? "s" : ""} mise${total > 1 ? "s" : ""} à jour`);
   };
 
   const handleClearAll = () => {
     if (confirm("Effacer toutes les réponses de cette grille ?")) {
       onChange({});
       if (isAnswerKey) onAlternativeAnswersChange?.({});
+      showFeedback("Grille vidée");
     }
   };
 
   return (
-    <div className="w-full space-y-3 pb-20 sm:pb-4">
-      <div className="w-full bg-zinc-900/90 border border-zinc-800 rounded-3xl p-3.5 sm:p-6 backdrop-blur-md shadow-xl space-y-4">
-        {/* Header with Stats & Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
+    <div className="w-full space-y-4 pb-24 sm:pb-4">
+      <div className="w-full bg-zinc-900/90 border border-zinc-800 rounded-[24px] p-4 sm:p-6 shadow-xl space-y-5">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-base sm:text-xl font-bold text-white tracking-tight">
-                {label}
-              </h3>
-              {badge && (
-                <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                  {badge}
-                </span>
-              )}
-              {removedSet.size > 0 && (
-                <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-rose-500/10 text-rose-300 border border-rose-500/20">
-                  {removedSet.size} annulée{removedSet.size > 1 ? "s" : ""}
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-              <span className="text-xs text-zinc-400">
-                <b>{answeredCount}</b> sur {activeTotal} cochées ({percentComplete}
-                %)
-              </span>
-            </div>
+            <h2 className="text-base sm:text-lg font-bold text-zinc-50 tracking-tight text-balance">
+              {label}
+            </h2>
+            <p className="text-xs text-zinc-400 mt-0.5 tabular-nums">
+              <span className="text-zinc-200 font-semibold">{answeredCount}</span>
+              /{activeTotal} cochées ({percentComplete}%)
+              {removedSet.size > 0
+                ? ` · ${removedSet.size} annulée${removedSet.size > 1 ? "s" : ""}`
+                : ""}
+            </p>
           </div>
 
-          {/* Quick Actions */}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setIsPasteOpen(true)}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold bg-blue-600/10 text-blue-400 hover:bg-blue-600/20 transition border border-blue-500/20 cursor-pointer active:scale-95">
-              <ClipboardPaste className="w-4 h-4" />
-              <span>Saisie Rapide</span>
+              className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-[8px] text-xs font-semibold bg-zinc-800 text-zinc-100 hover:bg-zinc-700 transition-colors duration-150 border border-zinc-700 cursor-pointer touch-manipulation">
+              <ClipboardPaste className="w-4 h-4 text-teal-400" strokeWidth={1.75} />
+              <span>Saisie rapide</span>
             </button>
 
             {answeredCount > 0 && (
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="flex items-center justify-center gap-1 px-3 py-2 sm:py-1.5 rounded-xl text-xs text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 transition border border-zinc-800 cursor-pointer active:scale-95">
-                <Trash2 className="w-3.5 h-3.5" />
+                className="flex items-center justify-center gap-1 px-3 py-2 sm:py-1.5 rounded-[8px] text-xs text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors duration-150 border border-zinc-800 cursor-pointer touch-manipulation">
+                <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                 <span className="hidden sm:inline">Vider</span>
               </button>
             )}
           </div>
         </div>
 
+        {/* Inline confirmation feedback (Principle 20) */}
+        {feedback && (
+          <div className="flex items-center gap-2 px-3 py-2 rounded-[8px] bg-teal-500/10 border border-teal-500/25 text-xs font-semibold text-teal-300 animate-in fade-in duration-150">
+            <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span>{feedback}</span>
+          </div>
+        )}
+
         {/* Progress Bar */}
         <div className="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden">
           <div
-            className="bg-gradient-to-r from-blue-500 to-indigo-500 h-full rounded-full transition-all duration-300"
+            className="bg-teal-500 h-full rounded-full transition-all duration-300"
             style={{ width: `${percentComplete}%` }}
           />
         </div>
 
-        {/* Phone Question Navigator Strip */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px] text-zinc-500 px-1">
-            <span className="flex items-center gap-1">
-              <Hash className="w-3 h-3" />
-              Accès rapide :
-            </span>
-            <span>
-              Question {activeQuestion} sur {numQuestions}
-            </span>
-          </div>
+        {/* Question Quick-Jump Strip */}
+        <div
+          aria-label="Navigation rapide par question"
+          className="flex items-center gap-1.5 overflow-x-auto py-1 no-scrollbar touch-pan-x">
+          {Array.from({ length: numQuestions }, (_, idx) => {
+            const qNum = idx + 1;
+            const isFilled =
+              (answers[qNum] || []).length > 0 ||
+              (alternativeAnswers[qNum] || []).some((s) => s.length > 0);
+            const isActive = activeQuestion === qNum;
+            const isRemoved = removedSet.has(qNum);
 
-          <div
-            ref={pagerRef}
-            className="flex items-center gap-1.5 overflow-x-auto py-1 px-0.5 no-scrollbar touch-pan-x">
-            {Array.from({ length: numQuestions }, (_, idx) => {
-              const qNum = idx + 1;
-              const isFilled =
-                (answers[qNum] || []).length > 0 ||
-                (alternativeAnswers[qNum] || []).some((s) => s.length > 0);
-              const isActive = activeQuestion === qNum;
-              const isRemoved = removedSet.has(qNum);
-
-              return (
-                <button
-                  key={qNum}
-                  type="button"
-                  onClick={() => scrollToQuestion(qNum)}
-                  className={`min-w-[34px] h-8 rounded-lg text-xs font-bold transition-all flex items-center justify-center shrink-0 select-none ${
-                    isActive
-                      ? "bg-blue-600 text-white ring-2 ring-blue-400 shadow-md scale-105"
-                      : isRemoved
-                      ? "bg-rose-950/70 text-rose-300 border border-rose-800/70 line-through"
-                      : isFilled
-                      ? "bg-zinc-800 text-zinc-200 border border-zinc-700"
-                      : "bg-zinc-950/60 text-zinc-500 border border-zinc-900"
-                  }`}>
-                  {qNum}
-                </button>
-              );
-            })}
-          </div>
+            return (
+              <button
+                key={qNum}
+                type="button"
+                onClick={() => scrollToQuestion(qNum)}
+                className={`min-w-[34px] h-8 rounded-[8px] text-xs font-bold tabular-nums transition-colors duration-150 flex items-center justify-center shrink-0 select-none cursor-pointer touch-manipulation ${
+                  isActive
+                    ? "bg-teal-500 text-zinc-950"
+                    : isRemoved
+                    ? "bg-rose-950/60 text-rose-300 border border-rose-800/60 line-through"
+                    : isFilled
+                    ? "bg-zinc-800 text-zinc-100 border border-zinc-700"
+                    : "bg-zinc-950 text-zinc-400 border border-zinc-800"
+                }`}>
+                {qNum}
+              </button>
+            );
+          })}
         </div>
 
         {/* Questions Grouped by Section/Plage */}
-        <div className="space-y-5 pt-1">
+        <div className="space-y-6">
           {sections.map((section) => (
-            <div key={`${section.name}-${section.start}`} className="space-y-2.5">
+            <div key={`${section.name}-${section.start}`} className="space-y-3">
               {section.name && (
-                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-zinc-950/80 border border-zinc-800/90">
+                <div className="flex items-center justify-between px-3 py-2 rounded-[10px] bg-zinc-950 border border-zinc-800">
                   <div className="flex items-center gap-2">
-                    <Layers className="w-3.5 h-3.5 text-blue-400" />
-                    <span className="text-xs sm:text-sm font-bold text-white">
+                    <Layers className="w-4 h-4 text-teal-400" strokeWidth={1.75} />
+                    <span className="text-xs sm:text-sm font-bold text-zinc-50">
                       {section.name}
                     </span>
                   </div>
-                  <span className="text-[11px] font-mono text-zinc-400">
+                  <span className="text-xs text-zinc-400 tabular-nums">
                     Q{section.start} – Q{section.end}
                   </span>
                 </div>
@@ -397,7 +397,6 @@ export default function AnswerGrille({
                     ? [userChoices, ...(alternativeAnswers[qNum] || [])]
                     : [userChoices];
 
-                  // Student view for an annulled question: locked & clearly labeled
                   if (!isAnswerKey && isRemoved) {
                     return (
                       <div
@@ -405,19 +404,18 @@ export default function AnswerGrille({
                         ref={(el) => {
                           questionRefs.current[qNum] = el;
                         }}
-                        className="flex items-center justify-between p-2.5 sm:p-3 rounded-2xl border border-rose-900/40 bg-zinc-950/40 opacity-75">
-                        <span className="text-xs font-mono font-bold px-2 py-1 rounded-lg bg-rose-950/80 text-rose-300 line-through">
+                        className="flex items-center justify-between p-3 rounded-2xl border border-rose-900/40 bg-zinc-950/60">
+                        <span className="text-xs font-bold tabular-nums px-2 py-1 rounded-[8px] bg-rose-950 text-rose-300 line-through">
                           Q{qNum < 10 ? `0${qNum}` : qNum}
                         </span>
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/20">
-                          <Ban className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-[8px] bg-rose-500/10 text-rose-300 border border-rose-500/20">
+                          <Ban className="w-3.5 h-3.5" strokeWidth={1.75} />
                           Question annulée
                         </span>
                       </div>
                     );
                   }
 
-                  // Answer Key view (phone-first stacked layout for controls + bubbles)
                   if (isAnswerKey) {
                     return (
                       <div
@@ -426,26 +424,25 @@ export default function AnswerGrille({
                           questionRefs.current[qNum] = el;
                         }}
                         onClick={() => setActiveQuestion(qNum)}
-                        className={`flex flex-col gap-2 p-3 rounded-2xl border transition-all cursor-pointer ${
+                        className={`flex flex-col gap-2.5 p-3 rounded-2xl border transition-colors duration-150 cursor-pointer ${
                           isRemoved
                             ? "bg-rose-950/30 border-rose-800/60"
                             : isActive
-                            ? "bg-zinc-800/90 border-blue-500 shadow-md ring-1 ring-blue-500/30"
+                            ? "bg-zinc-800/90 border-teal-500"
                             : isAnswered
-                            ? "bg-zinc-950/70 border-zinc-800 hover:border-zinc-700"
-                            : "bg-zinc-950/40 border-zinc-800/60 hover:border-zinc-700"
+                            ? "bg-zinc-950/80 border-zinc-800 hover:border-zinc-700"
+                            : "bg-zinc-950/40 border-zinc-800/80 hover:border-zinc-700"
                         }`}>
-                        {/* Top row: Q badge + OU / Annulée toggles */}
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className={`text-xs font-mono font-bold px-2 py-0.5 rounded-lg ${
+                            className={`text-xs font-bold tabular-nums px-2 py-0.5 rounded-[8px] ${
                               isRemoved
                                 ? "bg-rose-900 text-rose-200 line-through"
                                 : isActive
-                                ? "bg-blue-500 text-white"
+                                ? "bg-teal-500 text-zinc-950"
                                 : isAnswered
-                                ? "bg-zinc-800 text-zinc-200"
-                                : "bg-zinc-900 text-zinc-500"
+                                ? "bg-zinc-800 text-zinc-100"
+                                : "bg-zinc-900 text-zinc-400"
                             }`}>
                             Q{qNum < 10 ? `0${qNum}` : qNum}
                           </span>
@@ -459,8 +456,8 @@ export default function AnswerGrille({
                                   setActiveQuestion(qNum);
                                   addAlternative(qNum);
                                 }}
-                                className="flex items-center gap-0.5 px-2 py-1 rounded-lg bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border border-amber-500/20 text-[11px] font-bold transition touch-manipulation">
-                                <Plus className="w-3 h-3" />
+                                className="flex items-center gap-0.5 px-2 py-1 rounded-[8px] bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 border border-amber-500/25 text-xs font-semibold transition-colors duration-150 touch-manipulation">
+                                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
                                 <span>OU</span>
                               </button>
                             )}
@@ -472,12 +469,12 @@ export default function AnswerGrille({
                                   event.stopPropagation();
                                   onToggleRemoved(qNum);
                                 }}
-                                className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition touch-manipulation ${
+                                className={`flex items-center gap-1 px-2 py-1 rounded-[8px] text-xs font-semibold border transition-colors duration-150 touch-manipulation ${
                                   isRemoved
                                     ? "bg-rose-600 text-white border-rose-500"
-                                    : "bg-zinc-800/80 text-zinc-400 hover:text-rose-300 border-zinc-700"
+                                    : "bg-zinc-800 text-zinc-300 hover:text-rose-300 border-zinc-700"
                                 }`}>
-                                <Ban className="w-3 h-3" />
+                                <Ban className="w-3.5 h-3.5" strokeWidth={1.75} />
                                 <span>{isRemoved ? "Annulée" : "Annuler"}</span>
                               </button>
                             )}
@@ -485,7 +482,7 @@ export default function AnswerGrille({
                         </div>
 
                         {isRemoved ? (
-                          <div className="py-1.5 px-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-center text-xs font-semibold text-rose-300">
+                          <div className="py-1.5 px-2.5 rounded-[8px] bg-rose-500/10 border border-rose-500/20 text-center text-xs font-medium text-rose-300">
                             Question annulée (hors calcul)
                           </div>
                         ) : (
@@ -495,7 +492,7 @@ export default function AnswerGrille({
                                 key={setIndex}
                                 className="flex items-center justify-between gap-1.5">
                                 {answerSets.length > 1 && (
-                                  <span className="text-[10px] font-bold text-amber-400 w-7 shrink-0">
+                                  <span className="text-[11px] font-semibold text-amber-300 w-7 shrink-0">
                                     {setIndex === 0 ? "Clé" : "OU"}
                                   </span>
                                 )}
@@ -517,10 +514,10 @@ export default function AnswerGrille({
                                             );
                                           else toggleLetter(qNum, letter);
                                         }}
-                                        className={`flex-1 max-w-[42px] h-9 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center select-none active:scale-90 touch-manipulation cursor-pointer ${
+                                        className={`flex-1 max-w-[42px] h-9 rounded-[8px] text-xs font-bold transition-colors duration-150 flex items-center justify-center select-none touch-manipulation cursor-pointer ${
                                           isChecked
-                                            ? "bg-blue-600 text-white shadow-md shadow-blue-500/40 ring-1 ring-blue-400"
-                                            : "bg-zinc-800/80 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200"
+                                            ? "bg-teal-500 text-zinc-950"
+                                            : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
                                         }`}>
                                         {letter}
                                       </button>
@@ -535,8 +532,8 @@ export default function AnswerGrille({
                                       event.stopPropagation();
                                       removeAlternative(qNum, setIndex - 1);
                                     }}
-                                    className="p-1 text-zinc-500 hover:text-rose-400 touch-manipulation">
-                                    <X className="w-3.5 h-3.5" />
+                                    className="p-1 text-zinc-400 hover:text-rose-400 touch-manipulation">
+                                    <X className="w-3.5 h-3.5" strokeWidth={1.75} />
                                   </button>
                                 )}
                               </div>
@@ -547,7 +544,6 @@ export default function AnswerGrille({
                     );
                   }
 
-                  // Normal Student Answer Card (compact thumb-friendly row)
                   return (
                     <div
                       key={qNum}
@@ -555,27 +551,25 @@ export default function AnswerGrille({
                         questionRefs.current[qNum] = el;
                       }}
                       onClick={() => setActiveQuestion(qNum)}
-                      className={`flex items-center justify-between p-2.5 sm:p-3 rounded-2xl border transition-all cursor-pointer ${
+                      className={`flex items-center justify-between p-2.5 sm:p-3 rounded-2xl border transition-colors duration-150 cursor-pointer ${
                         isActive
-                          ? "bg-zinc-800/90 border-blue-500 shadow-md ring-1 ring-blue-500/30"
+                          ? "bg-zinc-800/90 border-teal-500"
                           : isAnswered
-                          ? "bg-zinc-950/70 border-zinc-800 hover:border-zinc-700"
-                          : "bg-zinc-950/40 border-zinc-800/60 hover:border-zinc-700"
+                          ? "bg-zinc-950/80 border-zinc-800 hover:border-zinc-700"
+                          : "bg-zinc-950/40 border-zinc-800/80 hover:border-zinc-700"
                       }`}>
-                      <div className="flex items-center gap-2 min-w-[46px]">
-                        <span
-                          className={`text-xs font-mono font-bold px-2 py-1 rounded-lg ${
-                            isActive
-                              ? "bg-blue-500 text-white"
-                              : isAnswered
-                              ? "bg-zinc-800 text-zinc-200"
-                              : "bg-zinc-900 text-zinc-500"
-                          }`}>
-                          Q{qNum < 10 ? `0${qNum}` : qNum}
-                        </span>
-                      </div>
+                      <span
+                        className={`text-xs font-bold tabular-nums px-2 py-1 rounded-[8px] min-w-[44px] text-center ${
+                          isActive
+                            ? "bg-teal-500 text-zinc-950"
+                            : isAnswered
+                            ? "bg-zinc-800 text-zinc-100"
+                            : "bg-zinc-900 text-zinc-400"
+                        }`}>
+                        Q{qNum < 10 ? `0${qNum}` : qNum}
+                      </span>
 
-                      <div className="flex items-center gap-1.5 sm:gap-2 flex-1 justify-end">
+                      <div className="flex items-center gap-1.5 flex-1 justify-end">
                         {LETTERS.map((letter) => {
                           const isChecked = userChoices.includes(letter);
                           return (
@@ -587,10 +581,10 @@ export default function AnswerGrille({
                                 setActiveQuestion(qNum);
                                 toggleLetter(qNum, letter);
                               }}
-                              className={`w-9 h-10 sm:w-8 sm:h-9 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center select-none active:scale-90 touch-manipulation cursor-pointer ${
+                              className={`w-9 h-10 sm:w-8 sm:h-9 rounded-[8px] text-xs sm:text-sm font-bold transition-colors duration-150 flex items-center justify-center select-none touch-manipulation cursor-pointer ${
                                 isChecked
-                                  ? "bg-blue-600 text-white shadow-md shadow-blue-500/40 ring-1 ring-blue-400 scale-105"
-                                  : "bg-zinc-800/80 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200"
+                                  ? "bg-teal-500 text-zinc-950"
+                                  : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
                               }`}>
                               {letter}
                             </button>
@@ -606,36 +600,33 @@ export default function AnswerGrille({
         </div>
       </div>
 
-      {/* Mobile Sticky Bottom Floating Bar for Thumb Submission */}
+      {/* Mobile Sticky Bottom Floating CTA */}
       {onCalculate && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 p-3 px-4 bg-zinc-950/95 border-t border-zinc-800/90 backdrop-blur-xl sm:hidden flex items-center justify-between gap-3 shadow-2xl safe-area-bottom">
-          <div className="flex flex-col">
-            <span className="text-[11px] text-zinc-400">Progression</span>
-            <span className="text-xs font-bold text-white">
-              {answeredCount}/{activeTotal} répondue
-              {answeredCount > 1 ? "s" : ""}
-            </span>
+        <div className="fixed bottom-0 left-0 right-0 z-40 p-3 px-4 bg-zinc-950/95 border-t border-zinc-800 backdrop-blur-md sm:hidden flex items-center justify-between gap-3 shadow-2xl safe-area-bottom">
+          <div className="text-xs font-semibold text-zinc-200 tabular-nums">
+            {answeredCount}/{activeTotal} cochées
           </div>
 
           <button
             type="button"
             onClick={onCalculate}
-            className="flex-1 flex items-center justify-center gap-2 py-3 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-zinc-950 font-extrabold text-sm shadow-lg shadow-emerald-500/25 active:scale-95 transition cursor-pointer">
+            className="flex-1 flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-teal-500 hover:bg-teal-400 active:bg-teal-600 text-zinc-950 font-bold text-sm transition-colors duration-150 cursor-pointer touch-manipulation">
             <span>{calculateButtonLabel}</span>
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-4 h-4" strokeWidth={2} />
           </button>
         </div>
       )}
 
-      {/* Saisie Rapide Modal */}
       <QuickPasteModal
         isOpen={isPasteOpen}
         onClose={() => setIsPasteOpen(false)}
         onApply={handleApplyPaste}
-        onApplyAnswerKey={onApplyParsedKey}
+        onApplyAnswerKey={
+          onApplyParsedKey ? handleApplyKeyWithFeedback : undefined
+        }
         isAnswerKey={isAnswerKey}
         totalQuestions={numQuestions}
-        title={`Saisie Rapide - ${label}`}
+        title={`Saisie rapide — ${label}`}
       />
     </div>
   );
