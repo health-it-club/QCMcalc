@@ -2,46 +2,39 @@
 
 import { CustomAccodion } from "@/AppComponents/UI/CustomAccordion";
 import Background from "../../AppComponents/UI/background";
-import { BookOpen, CheckCircle, Calculator, HelpCircle, Sparkles } from "lucide-react";
+import { BookOpen, CheckCircle, Calculator, HelpCircle } from "lucide-react";
 
 export default function HowDoesItWorkLanding() {
   const steps = [
     {
-      num: "01",
       icon: BookOpen,
-      title: "Choisissez votre mode",
-      desc: "Sélectionnez un examen officiel de la faculté dans les annales de Constantine, ou créez votre propre épreuve personnalisée.",
+      title: "1. Choisissez votre mode",
+      desc: "Sélectionnez une annale officielle de Constantine ou utilisez le calculateur libre dès l'accueil.",
     },
     {
-      num: "02",
       icon: CheckCircle,
-      title: "Remplissez la grille interactive",
-      desc: "Cochez vos réponses lettre par lettre (A à E) au clavier ou à la souris, ou collez directement vos notes avec la Saisie Rapide.",
+      title: "2. Cochez ou collez vos réponses",
+      desc: "Remplissez la grille lettre par lettre (A à E) au doigt ou au clavier, ou utilisez la Saisie rapide avec « ou » et « X ».",
     },
     {
-      num: "03",
       icon: Calculator,
-      title: "Obtenez votre analyse sur 20",
-      desc: "Calcul instantané selon le barème officiel (Partielle Constantine, Tout ou Rien, etc.) avec détail des erreurs et points partiels.",
+      title: "3. Obtenez vos notes sur 20",
+      desc: "Calcul automatique selon le barème (Partielle Constantine, Tout ou Rien, Américain, QCS), avec notes séparées par section.",
     },
   ];
 
   return (
-    <div className="w-full min-h-[calc(100vh-80px)] py-10 px-4">
+    <div className="w-full min-h-[calc(100vh-64px)] py-8 px-4">
       <Background />
 
-      <div className="relative z-10 w-full max-w-4xl mx-auto space-y-12">
-        {/* Hero Header */}
-        <div className="text-center space-y-3 max-w-2xl mx-auto">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Guide d'utilisation</span>
-          </div>
-          <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight">
-            Comment fonctionne QCMcalc ?
+      <div className="relative z-10 w-full max-w-4xl mx-auto space-y-10">
+        {/* Specific Headline */}
+        <div className="space-y-2 max-w-2xl">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-zinc-50 tracking-tight text-balance">
+            Comment QCMcalc note vos épreuves
           </h1>
-          <p className="text-sm md:text-base text-zinc-400 leading-relaxed">
-            QCMcalc est une plateforme développée par l'équipe du club Health IT, permettant aux étudiants en médecine de calculer avec exactitude leur note aux QCMs et d'accéder aux annales passées.
+          <p className="text-sm sm:text-base text-zinc-400 leading-relaxed text-pretty">
+            QCMcalc est conçu par le club Health IT pour vérifier rapidement vos notes d&apos;examens médicaux selon les barèmes de la faculté.
           </p>
         </div>
 
@@ -51,34 +44,28 @@ export default function HowDoesItWorkLanding() {
             const Icon = st.icon;
             return (
               <div
-                key={st.num}
-                className="p-6 rounded-2xl bg-zinc-900/80 border border-zinc-800 backdrop-blur-sm relative overflow-hidden flex flex-col justify-between space-y-4 shadow-xl">
-                <span className="text-4xl font-black text-zinc-800 font-mono select-none absolute top-4 right-4">
-                  {st.num}
-                </span>
-
-                <div className="space-y-3">
-                  <div className="p-3 w-fit rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-base font-bold text-white">
-                    {st.title}
-                  </h3>
-                  <p className="text-xs text-zinc-400 leading-relaxed">
-                    {st.desc}
-                  </p>
+                key={st.title}
+                className="p-5 rounded-2xl bg-zinc-900/90 border border-zinc-800 space-y-3 shadow-xl">
+                <div className="p-2.5 w-fit rounded-[8px] bg-teal-500/10 text-teal-400 border border-teal-500/20">
+                  <Icon className="w-5 h-5" strokeWidth={1.75} />
                 </div>
+                <h2 className="text-base font-bold text-zinc-50 text-balance">
+                  {st.title}
+                </h2>
+                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed text-pretty">
+                  {st.desc}
+                </p>
               </div>
             );
           })}
         </div>
 
         {/* FAQ Section */}
-        <div className="bg-zinc-900/80 border border-zinc-800 rounded-3xl p-6 md:p-8 backdrop-blur-md shadow-2xl space-y-6">
+        <div className="bg-zinc-900/90 border border-zinc-800 rounded-[24px] p-5 sm:p-6 shadow-xl space-y-5">
           <div className="flex items-center gap-2.5 pb-4 border-b border-zinc-800">
-            <HelpCircle className="w-5 h-5 text-amber-400" />
-            <h2 className="text-xl font-bold text-white">
-              Foire Aux Questions (FAQ)
+            <HelpCircle className="w-5 h-5 text-teal-400" strokeWidth={1.75} />
+            <h2 className="text-lg sm:text-xl font-bold text-zinc-50 text-balance">
+              Questions fréquentes
             </h2>
           </div>
 
